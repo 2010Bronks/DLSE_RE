@@ -114,6 +114,7 @@ namespace DLords::Granny
 
 namespace DLords::Entity
 {
+	constexpr auto MAX_PC = 8;
 	constexpr auto MAX_MONSTER = 240;
 }
 

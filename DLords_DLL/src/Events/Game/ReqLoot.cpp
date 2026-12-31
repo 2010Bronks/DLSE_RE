@@ -17,9 +17,9 @@ static void __fastcall ReqLoot(int takerId, int monId, int itemId)
 
 	if (auto pMon = GetEntityByIndex(monId))
 	{
-		LOG("Mon {} has {} lootcount.", pMon->pMonster->name, pMon->lootCount);
+		LOG("Mon {} has {} lootcount.", pMon->pMonster ? pMon->pMonster->name : "(player)", pMon->lootCount);
 
-		for (int i = 0; i < pMon->lootCount; i++)
+		for (int i = 0; i < pMon->lootCount && i < 10; i++)
 		{
 			const auto& lootId = pMon->loot[i];
 			if (auto pItemInfo = ItemInfo::Get(lootId))

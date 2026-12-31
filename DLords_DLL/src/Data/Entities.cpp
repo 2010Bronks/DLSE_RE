@@ -22,7 +22,8 @@ static float GetDiff()
 
 size_t GetEntityCount()
 {
-	if (!s_pMonCount)
+	// gCreaturesN is an exclusive upper bound, including player slots.
+	if (!s_pMonCount || *s_pMonCount <= 0 || *s_pMonCount > DLords::Entity::MAX_MONSTER)
 		return 0;
 
 	return static_cast<size_t>(*s_pMonCount);
@@ -30,24 +31,8 @@ size_t GetEntityCount()
 
 dl_entity_t* GetEntityByIndex(size_t idx)
 {
-	if (!s_pEntityList)
+	if (!s_pEntityList || idx >= GetEntityCount())
 		return nullptr;
-
-	//if (idx <= 7)
-	//{
-	//	LOG_DBG_IMPORTANT("[GetEntityByIndex] Trying to get entity with player index [{}].", idx);
-	//	return nullptr;
-	//}
-
-	size_t entCount = GetEntityCount();
-	if (entCount == 0)
-		return nullptr;
-
-	if (idx >= entCount && entCount > 8)
-	{
-		LOG_DBG_IMPORTANT("[GetEntityByIndex] idx[{}] >= EntityCount[{}] | MAX_MONSTER[{}].", idx, entCount, DLords::Entity::MAX_MONSTER);
-		return nullptr;
-	}
 
 	return &s_pEntityList[idx];
 }
@@ -72,35 +57,26 @@ static void EveryFrame()
 		return;
 
 	size_t entCount = GetEntityCount();
-	if (entCount == -1)
+	if (entCount <= DLords::Entity::MAX_PC)
 		return;
 
-	//LOG("[LOG_MONSTERS_START]");
-	for (size_t i = 8; i < entCount; i++)
+	for (size_t i = DLords::Entity::MAX_PC; i < entCount; i++)
 	{
 		auto pEnt = GetEntityByIndex(i);
-		if (!pEnt)
+		if (!pEnt || !pEnt->active)
 			continue;
 
 		auto pMonster = pEnt->pMonster;
 		if (!pMonster)
 			continue;
-		
+
 		auto pObj = pEnt->pObject;
 		if (!pObj)
 			continue;
 
-		//if (pEnt->npc != -1)
-		{
-			if (GetAsyncKeyState(VK_DELETE))
-			{
-				ApplyDamage(i, 10, 0);
-			}
-		}
-
-		//LOG("ID[{}] npc[{}] name[{}] monId[{}] level[{}] objId[{}]", i, pEnt->npc, pMonster->name, pMonster->monId, pMonster->level, (int)pObj->objID.id);
+		if (GetAsyncKeyState(VK_DELETE))
+			ApplyDamage(i, 10, 0);
 	}
-	//LOG("[LOG_MONSTERS_END]\n\n");
 }
 
 static void OnGameFrame(HookChain_OnGameFrame::ICallback* chain, CHookChainArgs_OnGameFrame& args)

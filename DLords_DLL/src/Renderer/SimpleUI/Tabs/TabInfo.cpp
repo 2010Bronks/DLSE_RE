@@ -139,13 +139,16 @@ static void TabElements()
 			for (auto i = 0u; i < count; i++)
 			{
 				auto pEnt = GetEntityByIndex(i);
-				if (!pEnt || !pEnt->pMonster)
+				if (!pEnt || !pEnt->active || !pEnt->pMonster)
 					continue;
 
-				LOG("[{}] {}", i, pEnt->pMonster->name);
+				LOG("[{}] {}", i, RecordName(pEnt->pMonster->name));
 			}
 		}
 	}
+
+	if (entId < 0)
+		return;
 
 	if (auto pEnt = GetEntityByIndex(entId))
 	{
