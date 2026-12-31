@@ -219,6 +219,9 @@
     <ClInclude Include="..\src\SDK\Game\Entity.hpp">
       <Filter>src\SDK\Game</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\SDK\Game\NetRecords.hpp">
+      <Filter>src\SDK\Game</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\SDK\Game\GameRenderer.hpp">
       <Filter>src\SDK\Game</Filter>
     </ClInclude>

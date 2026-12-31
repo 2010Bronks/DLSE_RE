@@ -146,6 +146,7 @@
     <ClInclude Include="..\src\SDK\Game\Camera.hpp" />
     <ClInclude Include="..\src\SDK\Game\Effects.hpp" />
     <ClInclude Include="..\src\SDK\Game\Entity.hpp" />
+    <ClInclude Include="..\src\SDK\Game\NetRecords.hpp" />
     <ClInclude Include="..\src\SDK\Game\GameRenderer.hpp" />
     <ClInclude Include="..\src\SDK\Game\Interface.hpp" />
     <ClInclude Include="..\src\SDK\Game\Math.hpp" />
