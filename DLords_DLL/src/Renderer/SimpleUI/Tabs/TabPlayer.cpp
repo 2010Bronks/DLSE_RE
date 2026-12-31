@@ -66,7 +66,7 @@ static dl_item_t* GetInvSlot(int page, int slot)
 	if (!pInv)
 		return nullptr;
 
-	if (slot < 0 || slot >= 20)
+	if (slot < 0 || slot >= IM_ARRAYSIZE(pInv->slot))
 		return nullptr;
 
 	return &pInv->slot[slot];
@@ -112,32 +112,33 @@ static void TabElements()
 	SimpleUI::Checkbox("Auto repair##Player", &gbInfDurability);
 	SimpleUI::Checkbox("Disable Gravity", &gbGravityDisabled);
 
-	static const char* invPages[] = { "Weapons", "Armor", "Jewerly", "Potions & Scrolls", "Keys & Quests", "Junk Bag" };
+	static const char* invPages[] = { "Weapons", "Armor", "Jewelry", "Potions & Scrolls", "Keys & Quests", "Junk Bag" };
 	ImGui::Combo("Inv page", &invPage, invPages, IM_ARRAYSIZE(invPages));
-	ImGui::SliderInt("Inv slot", &slot, 0, 20);
+	ImGui::SliderInt("Inv slot", &slot, 0, 19);
 
 	if (auto pSlot = GetInvSlot(invPage, slot))
 	{
 		int itemIdx = pSlot->itemIdx;
-		if (ImGui::InputInt("Item ID", &itemIdx))
+		if (ImGui::InputInt("Item ID", &itemIdx) && itemIdx >= 0 &&
+			(itemIdx == 0 || ItemInfo::Get(itemIdx)))
 		{
-			pSlot->itemIdx = itemIdx;
+			pSlot->itemIdx = static_cast<int16_t>(itemIdx);
 		}
 
 		int itemFlags = pSlot->flags;
-		if (ImGui::InputInt("Item Flags", &itemFlags))
+		if (ImGui::InputInt("Item Flags", &itemFlags) && itemFlags >= 0 && itemFlags <= UINT16_MAX)
 		{
-			pSlot->flags = itemFlags;
+			pSlot->flags = static_cast<uint16_t>(itemFlags);
 		}
 
 		int itemCount = pSlot->count;
-		if (ImGui::InputInt("Item Count", &itemCount))
+		if (ImGui::InputInt("Item Count", &itemCount) && itemCount >= 0)
 		{
 			pSlot->count = itemCount;
 		}
 
 		int itemDurability = pSlot->durability;
-		if (ImGui::InputInt("Item Durability", &itemDurability))
+		if (ImGui::InputInt("Item Durability", &itemDurability) && itemDurability >= 0)
 		{
 			pSlot->durability = itemDurability;
 		}
@@ -145,7 +146,7 @@ static void TabElements()
 		static int level = 0;
 		ImGui::InputInt("Level #2", &level);
 
-		if (ImGui::Button("Re-roll"))
+		if (ImGui::Button("Re-roll") && ItemInfo::Get(pSlot->itemIdx))
 		{
 			auto pPly = GetLocalPlayer();
 			auto pData = pPly ? pPly->GetData() : nullptr;
@@ -217,7 +218,7 @@ static void TabElements()
 			"Haste", "Damage", "Power", "Influence", "Pro Magic", "Pro Fire" , "Pro Ice" , "Pro Poison" , "Pro Petrify" , "Pro Gas"
 		};
 		
-		for (int i = 0; i < 5; i++)
+		for (int i = 0; item.IsValid() && i < 5; i++)
 		{
 			int modType = item.GetModType(i);
 			int modValue = item.GetModValue(i);
@@ -226,12 +227,13 @@ static void TabElements()
 			std::string input = "Mod value[" + std::to_string(i) + "]";
 			if (ImGui::Combo(combo.c_str(), &modType, szMods, _countof(szMods)))
 			{
-				item.SetMod(i, EIM_Type(modType), modValue);
+				item.SetMod(i, EIM_Type(modType), static_cast<int16_t>(modValue));
 			}
 
-			if (ImGui::InputInt(input.c_str(), &modValue))
+			if (ImGui::InputInt(input.c_str(), &modValue) &&
+				modValue >= INT16_MIN && modValue <= INT16_MAX)
 			{
-				item.SetMod(i, EIM_Type(modType), modValue);
+				item.SetMod(i, EIM_Type(modType), static_cast<int16_t>(modValue));
 			}
 		}		
 	}

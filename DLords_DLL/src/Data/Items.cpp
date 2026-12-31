@@ -4,9 +4,7 @@ static int32_t* s_pItemInfoCount = nullptr;
 static dl_item_info_t* s_pItemInfoList = nullptr;
 
 CItemHelper::CItemHelper(dl_item_t* pItem) :
-	m_pItem(pItem), m_pInfo(nullptr),
-	m_isValid(false), m_idx_back(-1),
-	m_iLastMod(0)
+	m_isValid(false), m_pItem(pItem), m_pInfo(nullptr), m_idx_back(-1)
 {
 	Init();
 }
@@ -30,15 +28,6 @@ void CItemHelper::Init()
 
 	m_isValid = true;
 	m_idx_back = m_pItem->itemIdx;
-
-	for (int i = 0; i < 5; i++)
-	{
-		if (m_pItem->mod_type[i] != EIM_Type::EIM_None)
-		{
-			m_iLastMod = i;
-			break;
-		}
-	}
 }
 
 void CItemHelper::SetMod(uint32_t modSlot, EIM_Type modType, int16_t modValue)
@@ -50,7 +39,7 @@ void CItemHelper::SetMod(uint32_t modSlot, EIM_Type modType, int16_t modValue)
 		return;
 
 	m_pItem->mod_type[modSlot] = modType;
-	m_pItem->mod_value[modSlot] = modValue;
+	m_pItem->mod_value[modSlot] = modType == EIM_None ? 0 : modValue;
 }
 
 void CItemHelper::AddMod(EIM_Type modType, int16_t modValue)
@@ -58,13 +47,15 @@ void CItemHelper::AddMod(EIM_Type modType, int16_t modValue)
 	if (!IsValid())
 		return;
 
-	if (m_iLastMod > 4)
-		return;
-
-	m_pItem->mod_type[m_iLastMod] = modType;
-	m_pItem->mod_value[m_iLastMod] = modValue;
-
-	m_iLastMod++;
+	// Slot edits can leave gaps. Never replace a modifier when adding.
+	for (int i = 0; i < 5; i++)
+	{
+		if (m_pItem->mod_type[i] == EIM_None)
+		{
+			SetMod(i, modType, modValue);
+			return;
+		}
+	}
 }
 
 void CItemHelper::RemoveMod(uint32_t modSlot)
@@ -84,13 +75,14 @@ void CItemHelper::RemoveLastMod()
 	if (!IsValid())
 		return;
 
-	if (m_iLastMod > 4)
-		return;
-
-	m_pItem->mod_type[m_iLastMod] = EIM_Type::EIM_None;
-	m_pItem->mod_value[m_iLastMod] = 0;
-
-	m_iLastMod--;
+	for (int i = 4; i >= 0; i--)
+	{
+		if (m_pItem->mod_type[i] != EIM_None)
+		{
+			RemoveMod(i);
+			return;
+		}
+	}
 }
 
 void CItemHelper::SetRarity(EIR_Type rarType, int rarMod)
@@ -109,24 +101,19 @@ void CItemHelper::SetToDefault()
 
 	m_pItem->itemIdx = m_idx_back;
 
-	m_pItem->flags = m_pInfo->flags;
-	m_pItem->durability = m_pInfo->durability;
-	m_pItem->count = m_pInfo->count;
-
-	//m_pItem->unk1 = ?;
-
+	// Preserve live flags (equipped, identified, etc.). ItemRec::flags
+	// describes the definition and does not belong in an inventory slot.
+	m_pItem->charges = m_pInfo->quantity;
+	m_pItem->quantity = m_pInfo->maxQuantity;
+	m_pItem->recharge = 0.0f;
+	m_pItem->cooldownTime = 0;
+	m_pItem->cooldown = 0;
 	m_pItem->rarity = m_pInfo->rarity;
 
-	m_iLastMod = 0;
 	for (int i = 0; i < 5; i++)
 	{
 		m_pItem->mod_type[i] = m_pInfo->mod_type[i];
 		m_pItem->mod_value[i] = m_pInfo->mod_value[i];
-
-		if (m_pItem->mod_type[i] != EIM_Type::EIM_None)
-		{
-			m_iLastMod = i;
-		}
 	}
 }
 

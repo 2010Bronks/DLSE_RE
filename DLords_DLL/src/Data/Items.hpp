@@ -968,7 +968,6 @@ private:
 	dl_item_info_t* m_pInfo;
 
 	int16_t m_idx_back;
-	uint32_t m_iLastMod;
 
 private:
 	void Init();
@@ -977,7 +976,7 @@ public:
 	CItemHelper() = delete;
 	CItemHelper(dl_item_t* pItem);
 
-	__forceinline const bool IsValid() const { return m_isValid; }
+	__forceinline bool IsValid() const { return m_isValid; }
 	void PrintInfo();
 
 	void SetMod(uint32_t modSlot, EIM_Type modType, int16_t modValue);
