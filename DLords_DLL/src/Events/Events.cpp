@@ -16,10 +16,7 @@ namespace Dlords::BSP
 	bsp_data_t* GetDataById(size_t id)
 	{
 		int count = GetCount();
-		if (count == -1)
-			return nullptr;
-
-		if (id > count)
+		if (count <= 0 || count > DLords::DEEP6::MAX_TERRAIN_BSPS || id >= static_cast<size_t>(count))
 			return nullptr;
 
 		if (!pDataArray)

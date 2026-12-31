@@ -1,301 +1,489 @@
 #pragma once
-#pragma pack(push, 1)
+#include <cstddef>
+#include <stdint.h>
 
+// Steam bspfile.h. Lump numbers describe the on-disk directory. The
+// in-memory BSPFile below stores its pointers in a different order.
 namespace DLords::BSP
 {
+	constexpr auto MAX_TERRAIN_BSPS = 16;
+	constexpr auto MAX_MAP_HULLS = 4;
+	constexpr auto MAX_MAP_MODELS = 256;
 	constexpr auto MAX_MAP_FACES = 80000;
 	constexpr auto MAX_MAP_NODES = 40000;
+	constexpr auto MAX_MAP_VERTS = 65536;
 	constexpr auto MAX_NAV_LOOKUP = 20000;
+	constexpr auto MAX_ENTITY_IDS = 4096;
+	constexpr auto MAX_LMAP_BACKUPS = 1024;
+	constexpr auto MAX_DLIGHTS = 32;
 	constexpr auto MAX_FOUNTAINS = 16;
+	constexpr auto BSP_SCALE = 16.0f;
+
+	enum ELump : int
+	{
+		LUMP_ENTITIES = 0,
+		LUMP_PLANES = 1,
+		LUMP_TEXTURES = 2,
+		LUMP_VERTEXES = 3,
+		LUMP_VISIBILITY = 4,
+		LUMP_NODES = 5,
+		LUMP_TEXINFO = 6,
+		LUMP_FACES = 7,
+		LUMP_LIGHTING = 8,
+		LUMP_CLIPNODES = 9,
+		LUMP_LEAFS = 10,
+		LUMP_MARKSURFACES = 11,
+		LUMP_EDGES = 12,
+		LUMP_SURFEDGES = 13,
+		LUMP_MODELS = 14,
+		HEADER_LUMPS = 15
+	};
+
+	enum EContents : int
+	{
+		CONTENTS_EMPTY = -1,
+		CONTENTS_SOLID = -2,
+		CONTENTS_WATER = -3,
+		CONTENTS_SLIME = -4,
+		CONTENTS_LAVA = -5,
+		CONTENTS_SKY = -6
+	};
+
+	enum ENavFlags : uint16_t
+	{
+		NAV_BLOCKED = 0x01,
+		NAV_LAVA = 0x02,
+		NAV_WATER = 0x04,
+		NAV_EXACT = 0x08,
+		NAV_PASSAGE = 0x10,
+		NAV_NOSTOP = 0x20,
+		NAV_QUEUED = 0x40,
+		NAV_VISITED = 0x80
+	};
+
+	enum EEntityType : int
+	{
+		ENTTYPE_NONE = 0,
+		ENTTYPE_LIFT = 1,
+		ENTTYPE_ROTATE = 2,
+		ENTTYPE_LIGHT = 3
+	};
+
+	enum EMiptex : uint32_t
+	{
+		MIPTEX_INDEX = 0xFFF,
+		MIPTEX_SLIME = 0x1000,
+		MIPTEX_LAVA = 0x2000,
+		MIPTEX_CLIP = 0x4000,
+		MIPTEX_WATER = 0x8000,
+		MIPTEX_TERRAIN = 0x20000
+	};
 }
 
-// 4 bytes — texture info (lump 11)
-struct bsp_texinfo_t
+#pragma pack(push, 4)
+struct bsp_lump_t
 {
-	int textureIndex;   // +0x00 — index into pTextures
+	int fileOffset;
+	int fileLength;
 };
 
-// 8 bytes — texture reference (lump 12, points to TWAD archive)
-struct bsp_texture_t
+struct bsp_header_t
 {
-	int twadOffset;   // +0x00 — offset in TWAD archive
-	int twadIndex;    // +0x04 — TWAD file index
+	int version;
+	bsp_lump_t lumps[DLords::BSP::HEADER_LUMPS];
 };
+static_assert(sizeof(bsp_header_t) == 0x7C);
 
-// 12 bytes — BSP node (lump 9)
-struct bsp_node_t
-{
-	int planeIndex;   // +0x00 — index into pPlanes
-	int frontChild;   // +0x04 — front child index (negative = leaf)
-	int backChild;    // +0x08 — back child index (negative = leaf)
-};
-
-// 12 bytes — vertex (lump 3, NOT faces!)
-// Loaded via BspLoadLump(3, ..., 12)
-struct bsp_vertex_t
-{
-	float x;   // +0x00
-	float y;   // +0x04
-	float z;   // +0x08
-};
-
-// 16 bytes — cluster bbox boundary (NO padding, unlike bsp_plane_t!)
-struct bsp_bound_t
-{
-	vector3 normal;   // +0x00
-	float   offset;   // +0x0C
-};
-
-// 20 bytes — splitting plane (lump 1)
 struct bsp_plane_t
 {
-	vector3 normal;   // +0x00
-	float   offset;   // +0x0C — plane distance from origin
-	float   padding;  // +0x10 — unused
+	vector3 normal;
+	float offset;
+	int type;
 };
+static_assert(sizeof(bsp_plane_t) == 20);
 
-// 26 bytes — lightmap descriptor (lump 7)
-struct bsp_lightmap_t
+struct bsp_vertex_t
 {
-	int8_t data0[4];              // +0x00
-	int   type;    // +0x04 (1 = skip)
-	int8_t data2[6];              // +0x08..+0x0E
-	int16_t markSurfaceIndex;      // +0x0E — index into pMarkSurfaces
-	int8_t data3[10];             // +0x10..+0x1A
+	float x;
+	float y;
+	float z;
 };
+static_assert(sizeof(bsp_vertex_t) == 12);
 
-// 32 bytes — leaf (lump 5, extended node structure)
+struct bsp_node_t
+{
+	int planeIndex;
+	int children[2];
+	int16_t mins[3];
+	int16_t maxs[3];
+	uint32_t firstFace;
+	int faceCount;
+};
+static_assert(sizeof(bsp_node_t) == 32);
+static_assert(offsetof(bsp_node_t, firstFace) == 0x18);
+
+struct bsp_texinfo_t
+{
+	float vecs[2][4];
+	vector3 point;
+	uint32_t miptex;	// index and modifier bits
+	int flags;
+};
+static_assert(sizeof(bsp_texinfo_t) == 52);
+static_assert(offsetof(bsp_texinfo_t, miptex) == 0x2C);
+
+#pragma pack(push, 2)
+struct bsp_face_t
+{
+	int planeIndex;
+	int16_t side;
+	int firstEdge;
+	int edgeCount;
+	int texInfo;
+	uint8_t styles[4];
+	int lightOffset;
+};
+#pragma pack(pop)
+static_assert(sizeof(bsp_face_t) == 26);
+static_assert(offsetof(bsp_face_t, firstEdge) == 0x06);
+static_assert(offsetof(bsp_face_t, lightOffset) == 0x16);
+
+struct bsp_clipnode_t
+{
+	int planeIndex;
+	int frontChild;
+	int backChild;
+};
+static_assert(sizeof(bsp_clipnode_t) == 12);
+
 struct bsp_leaf_t
 {
-	int  planeIndex;   // +0x00
-	int  frontChild;   // +0x04
-	int  backChild;    // +0x08
-	int8_t gap0C[20];   // +0x0C..+0x20 — additional fields (bbox, content, pvsOffset?)
-	int  unk20;        // +0x20
-	int  unk24;        // +0x24
-	int  unk28;        // +0x28
-	int  unk2C;        // +0x2C
+	int contentFlags;
+	int visOffset;
+	int16_t mins[3];
+	int16_t maxs[3];
+	uint32_t firstMarkSurface;
+	int markSurfaceCount;
+	uint8_t ambientLevel[4];
 };
+using bsp_leaf_info_t = bsp_leaf_t;
+static_assert(sizeof(bsp_leaf_t) == 32);
+static_assert(offsetof(bsp_leaf_t, firstMarkSurface) == 0x14);
 
-// 32 bytes — per-leaf content flags (lump 10)
-// contentFlags values: -1=empty, -2=solid, -3=special, -5=visible+lit
-struct bsp_leaf_info_t
+using bsp_marksurface_t = uint32_t;
+
+struct bsp_edge_t
 {
-	int  contentFlags;   // +0x00
-	int8_t padding[28];   // +0x04
+	uint32_t vertex[2];
 };
+static_assert(sizeof(bsp_edge_t) == 8);
 
-// 44 bytes — precomputed renderface (built at load time)
-// Created in BspProcessRenderFaces (sub_5320A0)
-// Stores precomputed visibility/lightmap flags for each face
-struct bsp_renderface_pre_t
+struct bsp_model_t
 {
-	int8_t data[28];          // +0x00..+0x1C — vertex indices, texture, lightmap refs
-	int   flags;             // +0x1C — render flags:
-	//   bit 0x01 = FLAG_VISIBLE
-	//   bit 0x02 = FLAG_HAS_LIGHTMAP
-	//   bit 0x04 = FLAG_VISIBLE_ALT
-	//   bit 0x08 = FLAG_HIDDEN
-	//   bit 0x10 = FLAG_NEEDS_LIGHTING
-	//   bit 0x20 = FLAG_LIGHTMAP_DIRTY
-	int8_t data2[12];         // +0x20..+0x2C — additional data
+	vector3 mins;
+	vector3 maxs;
+	vector3 origin;
+	int bspTreeRoots[DLords::BSP::MAX_MAP_HULLS];
+	int visibleLeafCount;
+	int firstFaceIndex;
+	int faceCount;
+	int entityIndex;
 };
+using bsp_cluster_t = bsp_model_t;
+static_assert(sizeof(bsp_model_t) == 68);
+static_assert(offsetof(bsp_model_t, bspTreeRoots) == 0x24);
 
-// 44 bytes — runtime light entity (from .lgt/.rgb/.int files)
-struct light_entity_t
-{
-	float  intensity;     // +0x00
-	float  unk04;         // +0x04
-	vector3 pos;          // +0x08..+0x14 — world position
-	int8_t  colorR;        // +0x14 — red channel
-	int8_t  colorG;        // +0x18 — green channel
-	int8_t  colorB;        // +0x1C — blue channel
-	float  unk20;         // +0x20
-	float  unk24;         // +0x24
-	int    isInList;      // +0x28 — flag "added to spatial hash"
-	int    unk2C;         // +0x2C
-	int    unk30;         // +0x30
-	int    unk34;         // +0x34
-	int    unk38;         // +0x38
-	int    unk3C;         // +0x3C
-};
-
-// 52 bytes — marksurface (lump 6)
-struct bsp_marksurface_t
-{
-	int8_t data0[4];     // +0x00
-	int   type;         // +0x04 (1 = skip)
-	int8_t data2[36];    // +0x08..+0x2C
-	int   textureId;    // +0x2C (bit 15 = 0x8000 = FLAG_VISIBLE)
-	int8_t data3[16];    // +0x30..+0x34
-};
-
-// 52 bytes — runtime texture descriptor
-// Created in BspLoadTwadTextures when loading .pal/.tex files
-struct tex_desc_t
-{
-	int    textureId;        // +0x00 — texture ID (filled later)
-	void* pixelOffset;      // +0x04 — offset into pPalette (runtime)
-	int    unk08;            // +0x08 — pixelData (used in BspSpecialRender)
-	int    unk0C;            // +0x0C
-	int    unk10;            // +0x10
-	int    unk14;            // +0x14
-	int    unk18;            // +0x18
-	int    unk1C;            // +0x1C
-	int    unk20;            // +0x20
-	int    unk24;            // +0x24
-	short  textureSize;      // +0x28 — texture size (used in BspSpecialRender)
-	short  unk2A;            // +0x2A
-	int    unk2C;            // +0x2C
-	int    unk30;            // +0x30
-};
-
-// 68 bytes — cluster/region (lump 14)
-struct bsp_cluster_t
-{
-	int          selfSize;          // +0x00 = 68
-	bsp_bound_t  bound1;            // +0x04 (16 bytes) — bbox mins
-	bsp_bound_t  bound2;            // +0x14 (16 bytes) — bbox maxs
-	int          bspTreeRoots[5];   // +0x24 (20 bytes) — 5 hulls:
-	//   [0] = point hull   (+0x24)
-	//   [1] = player hull  (+0x28)
-	//   [2] = monster hull (+0x2C)
-	//   [3] = large hull   (+0x30)
-	//   [4] = vehicle hull (+0x34)
-	int          firstFaceIndex;    // +0x38
-	int          faceCount;         // +0x3C
-	int          modelEntityCount;  // +0x40
-};
-
-// 92 bytes — entity / moving model (dual purpose!)
-// Parsed from entity lump, also used for moving models (doors, elevators)
+// Runtime records (bspfile.h, light.h and texture.h).
 struct bsp_entity_t
 {
-	int    d6type;            // +0x00 (modelType: 0=slider, 2=rotating)
-	int    d6axis;            // +0x04 (axisIndex: 0=X, 1=Y, 2=Z)
-	float  d6maxmove;         // +0x08 (maxMove)
-	int    d6entid;           // +0x0C
-	int    modelIndex;        // +0x10 (clusterIndex)
-	int    d6flags;           // +0x14
-	float  d6rotx;            // +0x18 (origin.x for moving model)
-	float  d6roty;            // +0x1C (origin.y)
-	float  d6rotz;            // +0x20 (origin.z)
-	float  currentValue;      // +0x24 (current angle/position)
-	float  rotMatrix[9];      // +0x28..+0x48 (m3x3_t, identity by default)
-	char   d6string[16];      // +0x4C..+0x5B
-	char   pad5C;             // +0x5C
-	// sizeof = 92 (0x5C)
+	int d6type;
+	int d6axis;
+	float d6maxmove;
+	int d6entid;
+	int modelIndex;
+	int d6flags;
+	vector3 pivot;
+	float currentValue;
+	m3x3_t rotMatrix;
+	char d6string[16];
 };
+static_assert(sizeof(bsp_entity_t) == 92);
+static_assert(offsetof(bsp_entity_t, d6string) == 0x4C);
 
-// ============================================================================
-// MAIN STRUCTURE — sizeof = 0x130934 (1247540 bytes)
-// ============================================================================
+struct bsp_nav_point_t
+{
+	vector3 pos;
+	float clearance;
+	uint16_t neighbours[6];
+	uint16_t flags;
+	uint16_t id;
+	float distance;
+	float score;
+	uint16_t parent;
+	uint16_t next;
+};
+static_assert(sizeof(bsp_nav_point_t) == 44);
+static_assert(offsetof(bsp_nav_point_t, flags) == 0x1C);
+
+struct bsp_data_t;
+struct bsp_cache_item_t;
+struct bsp_texture_t;
+struct bsp_lightmap_t;
+struct bsp_light_obj_t;
+struct bsp_world_slot_t;
+struct bsp_lmap_slot_t;
+struct ProcessedFrame;
+struct dl_object_t;
+
+struct bsp_cache_item_t
+{
+	bsp_cache_item_t* pNext;
+	bsp_cache_item_t* pPrev;
+	int mip;
+	bsp_texture_t* pTexture;
+	void* pBitmap;
+	bsp_lightmap_t* pLightmap;
+	uint16_t* pPixels;
+};
+static_assert(sizeof(bsp_cache_item_t) == 28);
+
+struct bsp_texture_t
+{
+	char name[80];
+	int width;
+	int height;
+	uint16_t* mips[4];
+	bsp_cache_item_t* cache[4];
+	ProcessedFrame* mipmap[4];
+	bsp_world_slot_t* pSlot;
+};
+static_assert(sizeof(bsp_texture_t) == 0x8C);
+static_assert(offsetof(bsp_texture_t, pSlot) == 0x88);
+
+struct bsp_texwad_t
+{
+	int textureCount;
+	bsp_texture_t* textures[1024];
+};
+static_assert(sizeof(bsp_texwad_t) == 0x1004);
+
+struct bsp_lightmap_t
+{
+	int size;
+	void* pSamples;
+	int16_t width;
+	int16_t height;
+	int16_t texMins[2];
+	bsp_cache_item_t* cache[4];
+	int level;
+	int offset;
+	uint32_t unk028;
+	uint32_t lights;
+	bsp_lmap_slot_t* pSlot;
+};
+using tex_desc_t = bsp_lightmap_t;
+static_assert(sizeof(bsp_lightmap_t) == 52);
+static_assert(offsetof(bsp_lightmap_t, pSlot) == 0x30);
+
+struct bsp_lightmap_backup_t
+{
+	bsp_lightmap_t* pLightmap;
+	union
+	{
+		uint8_t bytes[1024];
+		uint16_t words[512];
+	};
+	uint16_t* pOriginal;
+};
+static_assert(sizeof(bsp_lightmap_backup_t) == 0x408);
+
+struct bsp_light_change_t
+{
+	uint32_t index;
+	int16_t delta;
+};
+static_assert(sizeof(bsp_light_change_t) == 8);
+
+struct bsp_point_light_t
+{
+	bsp_point_light_t* pNext;
+	int count;
+	bsp_light_change_t changes[256];
+	uint8_t active;
+};
+static_assert(sizeof(bsp_point_light_t) == 2060);
+
+struct bsp_dynamic_light_t
+{
+	float radius;
+	float intensity;
+	vector3 rgb;
+	vector3 pos;
+};
+static_assert(sizeof(bsp_dynamic_light_t) == 32);
+
+struct light_entity_t
+{
+	float radius;
+	float innerRadius;
+	vector3 pos;
+	float colorR;
+	float colorG;
+	float colorB;
+	int style;
+	uint32_t partnerStyle;
+	bsp_light_obj_t* pObject;
+};
+static_assert(sizeof(light_entity_t) == 44);
+static_assert(offsetof(light_entity_t, pObject) == 0x28);
+
+struct bsp_light_obj_t
+{
+	vector3 pos;
+	int id;
+	uint32_t flags;
+	light_entity_t* pOwner;
+	bsp_data_t* pWorld;
+	bsp_light_obj_t* pPrev;
+	bsp_light_obj_t* pNext;
+};
+static_assert(sizeof(bsp_light_obj_t) == 36);
+
 struct bsp_data_t
 {
-	// === Lump pointers and counts (filled in LoadBspFile) ===
-	int clusterCount;					// +0x00 (lump 14 count)
-	bsp_cluster_t* pClusters;			// +0x04 (lump 14, 68 bytes)
-	int clipnodeCount;					// +0x08 (lump 4 count)
-	void* pClipnodes;					// +0x0C (lump 4)
-	int lightmapArraySize;				// +0x10 (lump 8 size)
-	void* pLightmapArray;				// +0x14 (lump 8, RGB565 pixels)
-	int rawCount;						// +0x18 (lump 0 size)
-	char* pRawData;						// +0x1C (lump 0, entity lump text)
-	int leafInfoCount;					// +0x20 (lump 10 count)
-	bsp_leaf_info_t* pLeafInfo;			// +0x24 (lump 10, 32 bytes)
-	int planeCount;						// +0x28 (lump 1 count)
-	bsp_plane_t* pPlanes;				// +0x2C (lump 1, 20 bytes)
-	int faceCount;						// +0x30 (lump 3 count)
-	bsp_vertex_t* pFaces;				// +0x34 (lump 3, 12 bytes — VERTICES, not faces!)
-	int leafCount;						// +0x38 (lump 5 count)
-	bsp_leaf_t* pLeaves;				// +0x3C (lump 5, 32 bytes)
-	int markSurfCount;					// +0x40 (lump 6 count)
-	bsp_marksurface_t* pMarkSurfaces;	// +0x44 (lump 6, 52 bytes)
-	int lightmapCount;					// +0x48 (lump 7 count)
-	bsp_lightmap_t* pLightmaps;			// +0x4C (lump 7, 26 bytes)
-	void* pLightmapBuffer;				// +0x50 (runtime, 4 * lightmapCount)
-	int texIndexedFlag;					// +0x54 (1 = textures loaded)
-	void* pTextureIndices;				// +0x58
-	tex_desc_t* pTextureDescriptors;	// +0x5C (52 bytes, runtime)
-	int palSize;						// +0x60
-	void* pPalette;						// +0x64
-	int nodeCount;						// +0x68 (lump 9 count)
-	bsp_node_t* pNodes;					// +0x6C (lump 9, 12 bytes)
-	int textureCount;					// +0x70 (lump 12 count)
-	bsp_texture_t* pTextures;			// +0x74 (lump 12, 8 bytes)
-	int texInfoCount;					// +0x78 (lump 11 count)
-	bsp_texinfo_t* pTexInfo;			// +0x7C (lump 11, 4 bytes)
-	int pvsDataCount;					// +0x80 (lump 13 count)
-	void* pPvsData;						// +0x84 (lump 13, 4 bytes)
+	union { int modelCount; int clusterCount; };
+	union { bsp_model_t* pModels; bsp_cluster_t* pClusters; };
+	int visDataSize;
+	uint8_t* pVisData;
+	int lightmapArraySize;
+	int16_t* pLightmapArray;
+	int rawCount;
+	char* pRawData;
+	union { int leafCount; int leafInfoCount; };
+	union { bsp_leaf_t* pLeaves; bsp_leaf_info_t* pLeafInfo; };
+	int planeCount;
+	bsp_plane_t* pPlanes;
+	int vertexCount;
+	bsp_vertex_t* pVertices;
+	int nodeCount;
+	bsp_node_t* pNodes;
+	int texInfoCount;
+	bsp_texinfo_t* pTexInfo;
+	int faceCount;
+	bsp_face_t* pFaces;
+	uint32_t* pCornerFlags;
+	int lightFlag;
+	int surfaceLightCount;
+	bsp_lightmap_t* pSurfaceLights;
+	int lightDataSize;
+	void* pLightData;
+	int clipnodeCount;
+	bsp_clipnode_t* pClipnodes;
+	int edgeCount;
+	bsp_edge_t* pEdges;
+	int markSurfCount;
+	bsp_marksurface_t* pMarkSurfaces;
+	int surfEdgeCount;
+	int* pSurfEdges;
+	bsp_texwad_t* pWad;
 
-	// === Internal data (gap70 region) ===
-	int8_t gap88[4];					// +0x88
-	int entityCount;					// +0x8C
-	// +0x90: entities[] / movingModels[] — 92 bytes each
-	//        (variable-length array, max ~1000 entries)
-	//        Also contains:
-	//          entityById[]        at offset +0xB920 (int[], indexed by d6entid)
-	//          entityToModelMap[]  at offset +0x5CB0 (int16[], indexed by entNum)
-	int8_t gap90[0x5C90 - 0x90];		// +0x90..+0x5C90 (23552 bytes)
-	int8_t pvsFallback[0x2000];			// +0x5C90..+0x7C90 (8192 bytes, init 0xFF)
-	int renderFaceCount;				// +0x7C90
-	bsp_renderface_pre_t* pRenderFaces;	// +0x7C94 (44 bytes each)
-	int8_t gap7C98[0x1B4FC - 0x7C98];	// +0x7C98..+0x1B4FC (79972 bytes)
+	int entityCount;
+	bsp_entity_t entities[DLords::BSP::MAX_MAP_MODELS];
+	int16_t entityIndex[DLords::BSP::MAX_ENTITY_IDS];	// -1 if absent
+	int navPointCount;
+	bsp_nav_point_t* pNavPoints;
+	int* pLeafToNav;
+	int navLookup[DLords::BSP::MAX_NAV_LOOKUP];
 
-	// === Regional bbox and origin (filled in TerrainBSPLoad) ===
-	float worldMinsX;					// +0x1B4FC
-	float worldMinsZ;					// +0x1B500
-	float worldMaxsX;					// +0x1B504
-	float worldMaxsZ;					// +0x1B508
-	float originX;						// +0x1B50C
-	float originY;						// +0x1B510
-	float originZ;						// +0x1B514
-	int8_t gap1B518[0x2D6E8 - 0x1B518];	// +0x1B518..+0x2D6E8 (74192 bytes)
+	float worldMinsX;
+	float worldMinsZ;
+	float worldMaxsX;
+	float worldMaxsZ;
+	float originX;
+	float originY;
+	float originZ;
 
-	// === Lighting data and PVS ===
-	int lightSourceCount;				// +0x2D6E8
-	void* pPvsA;						// +0x2D6EC (PVS array A, 4 bytes per leaf)
-	void* pPvsB;						// +0x2D6F0 (PVS array B, 4 bytes per leaf)
-	int8_t gap2D6F4[4];					// +0x2D6F4
-	int dword2D6F8;						// +0x2D6F8 (reset to 0)
-	// +0x2D704: lightSources (inside gap2D6FC)
-	// +0x2D714: lightData (inside gap2D6FC)
-	int8_t gap2D6FC[3584];				// +0x2D6FC..+0x2E4FC
-	int dword2E4FC;						// +0x2E4FC (reset to 0)
-	// +0x2E53C: lightRenderCount (inside gap2E500)
-	int8_t gap2E500[0x130500 - 0x2E500];// +0x2E500..+0x130500 (1056768 bytes)
+	bsp_point_light_t pointLights[36];
+	bsp_point_light_t* pPointLightHead;
+	dl_object_t** pLeafObjects;
+	dl_object_t** pLeafObjects2;
+	int mipmap;
+	int dynamicLightCount;
+	bsp_dynamic_light_t dynamicLights[DLords::BSP::MAX_DLIGHTS];
+	light_entity_t dynamicRGB[DLords::BSP::MAX_DLIGHTS];
+	bsp_light_obj_t dynamicObjects[DLords::BSP::MAX_DLIGHTS];
+	int backupCount;
+	bsp_lightmap_backup_t backups[DLords::BSP::MAX_LMAP_BACKUPS];
 
-	// === Filename and load flags ===
-	char szBspFile[1024];				// +0x130500..+0x130900
-	int bspIndex;						// +0x130900 (index in g_BspData[])
-	int isLoaded;						// +0x130904 (= 1 after load)
-	int mainLumpsLoaded;				// +0x130908 (= 1 after BspLoadMainLumps)
-	int bspLoadFlags;					// +0x13090C (0 = main, !=0 = additional)
+	char szBspFile[1024];
+	int bspIndex;
+	int transWater;
+	int complete;
+	int exterior;
+	vector3 center;
+	float radius;
+	int totalAllocSize;
+	int mainLumpsAllocSize;
+	int lightEntityCount;
+	light_entity_t* pLightEntities;
+	int yonClip;
 
-	// === Region lightmap UV coordinates ===
-	float lightmapUOrigin;				// +0x130910
-	float lightmapVOrigin;				// +0x130914 (= 0.0)
-	float lightmapUScale;				// +0x130918
-	float lightmapVScale;				// +0x13091C
+	const bsp_entity_t* GetEntityById(int id) const
+	{
+		if (id < 0 || id >= DLords::BSP::MAX_ENTITY_IDS)
+			return nullptr;
 
-	// === Memory tracking and light entities ===
-	int totalAllocSize;					// +0x130920 (sum of all malloc)
-	int mainLumpsAllocSize;				// +0x130924 (sum of main lumps)
-	int lightEntityCount;				// +0x130928 (from .lgt file)
-	light_entity_t** pLightEntities;	// +0x13092C (44 bytes each)
-	int isMainBsp;						// +0x130930 (= 1 if bspLoadFlags == 0)
+		int index = entityIndex[id];
+		if (index < 0 || index >= entityCount || index >= DLords::BSP::MAX_MAP_MODELS)
+			return nullptr;
+
+		return &entities[index];
+	}
 };
-static_assert(sizeof(bsp_data_t) == 0x130934, "bsp_data_t size mismatch");
+static_assert(sizeof(bsp_data_t) == 0x130934);
+static_assert(offsetof(bsp_data_t, pVisData) == 0x0C);
+static_assert(offsetof(bsp_data_t, pVertices) == 0x34);
+static_assert(offsetof(bsp_data_t, pFaces) == 0x4C);
+static_assert(offsetof(bsp_data_t, pSurfaceLights) == 0x5C);
+static_assert(offsetof(bsp_data_t, pWad) == 0x88);
+static_assert(offsetof(bsp_data_t, entities) == 0x90);
+static_assert(offsetof(bsp_data_t, entityIndex) == 0x5C90);
+static_assert(offsetof(bsp_data_t, navPointCount) == 0x7C90);
+static_assert(offsetof(bsp_data_t, navLookup) == 0x7C9C);
+static_assert(offsetof(bsp_data_t, worldMinsX) == 0x1B51C);
+static_assert(offsetof(bsp_data_t, pointLights) == 0x1B538);
+static_assert(offsetof(bsp_data_t, pPointLightHead) == 0x2D6E8);
+static_assert(offsetof(bsp_data_t, dynamicLights) == 0x2D6FC);
+static_assert(offsetof(bsp_data_t, backupCount) == 0x2E4FC);
+static_assert(offsetof(bsp_data_t, backups) == 0x2E500);
+static_assert(offsetof(bsp_data_t, szBspFile) == 0x130500);
+static_assert(offsetof(bsp_data_t, center) == 0x130910);
+static_assert(offsetof(bsp_data_t, pLightEntities) == 0x13092C);
 
-struct terrain_tile_t				// ~36 bytes
+// terrain.h
+struct terrain_tile_t
 {
-	float* pBaseHeight;				// +0x00 — pointer to base height value
-	int    frameCounter;			// +0x08 — g_TerObjs[3] (last render frame)
-	int    visibility;				// +0x0C — -1=not visible, 1=visible, 2=water
-	int    textureX;				// +0x10
-	int    textureZ;				// +0x12
-	int    flags;					// +0x1C — bit 0x4000 = ?
-	int    fogFactor;				// +0x1E (BYTE) — fog factor 0-255
-	int    lodLevel;				// +0x1E (BYTE at +30) — LOD/fog 0-255
+	uint16_t texture;
+	int16_t height;
+	int16_t wallHeight;
+	uint8_t light[6][3];
+	uint8_t water;
+	uint8_t wallStyle;
+	uint8_t flags;
+	uint8_t hasTexture;
 };
+static_assert(sizeof(terrain_tile_t) == 28);
+
+struct terrain_t
+{
+	int width;
+	int height;
+	int tilesX;
+	int tilesZ;
+	int bspCount;
+	bsp_data_t** pBsps;
+	dl_object_t** pObjects;
+};
+static_assert(sizeof(terrain_t) == 28);
+static_assert(offsetof(terrain_t, pBsps) == 0x14);
 #pragma pack(pop)
