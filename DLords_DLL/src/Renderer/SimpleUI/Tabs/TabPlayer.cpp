@@ -360,98 +360,57 @@ static void TabElements()
 	}
 }
 
+static void EditStat(const char* name, stat_t& stat)
+{
+	int value = stat.current;
+	if (ImGui::InputInt(name, &value) && value >= INT16_MIN && value <= INT16_MAX)
+		stat.current = static_cast<int16_t>(value);
+}
+
 static void TabStats()
 {
 	auto pLocal = GetLocalPlayer();
-	if (!pLocal)
+	if (!pLocal || !pLocal->IsValid() || !pLocal->GetData())
 		return;
 
-	auto pData = pLocal->GetData();
-	if (!pData)
-		return;
-
-	static int strength = pData->stats[EStatType::Strength].right;
-	if (ImGui::InputInt("Strength", &strength))
-	{
-		pData->stats[EStatType::Strength].right = strength;
-	}
-
-	static int intellect = pData->stats[EStatType::Intellect].right;
-	if (ImGui::InputInt("Intellect", &intellect))
-	{
-		pData->stats[EStatType::Intellect].right = intellect;
-	}
-
-	static int dexterity = pData->stats[EStatType::Dexterity].right;
-	if (ImGui::InputInt("Dexterity", &dexterity))
-	{
-		pData->stats[EStatType::Dexterity].right = dexterity;
-	}
-
-	static int agility = pData->stats[EStatType::Agility].right;
-	if (ImGui::InputInt("Agility", &agility))
-	{
-		pData->stats[EStatType::Agility].right = agility;
-	}
-
-	static int vitality = pData->stats[EStatType::Vitality].right;
-	if (ImGui::InputInt("Vitality", &vitality))
-	{
-		pData->stats[EStatType::Vitality].right = vitality;
-	}
-
-	static int honor = pData->stats[EStatType::Honor].right;
-	if (ImGui::InputInt("Honor", &honor))
-	{
-		pData->stats[EStatType::Honor].right = honor;
-	}
+	auto& stats = pLocal->GetData()->stats;
+	EditStat("Strength", stats[Strength]);
+	EditStat("Intellect", stats[Intellect]);
+	EditStat("Dexterity", stats[Dexterity]);
+	EditStat("Agility", stats[Agility]);
+	EditStat("Vitality", stats[Vitality]);
+	EditStat("Honor", stats[Honor]);
 }
 
 static void TabResists()
 {
 	auto pLocal = GetLocalPlayer();
-	if (!pLocal)
+	if (!pLocal || !pLocal->IsValid() || !pLocal->GetData())
 		return;
 
-	auto pData = pLocal->GetData();
-	if (!pData)
-		return;
+	auto& resists = pLocal->GetData()->resists;
+	EditStat("ProMagic", resists[ProMagic]);
+	EditStat("ProFire", resists[ProFire]);
+	EditStat("ProPetrify", resists[ProPetrify]);
+	EditStat("ProPoison", resists[ProPoison]);
+	EditStat("ProIce", resists[ProIce]);
+	EditStat("ProGas", resists[ProGas]);
+}
 
-	static int proMagic = pData->resists[EResistType::ProMagic].right;
-	if (ImGui::InputInt("ProMagic", &proMagic))
-	{
-		pData->resists[EResistType::ProMagic].right = proMagic;
-	}
+static bool SkillGetter(void* data, int idx, const char** out_text)
+{
+	if (!data)
+		return false;
 
-	static int proFire = pData->resists[EResistType::ProFire].right;
-	if (ImGui::InputInt("ProFire", &proFire))
-	{
-		pData->resists[EResistType::ProFire].right = proFire;
-	}
+	const auto group = *static_cast<const int*>(data);
+	const auto pList = Skills::GetSkillsByGroup(static_cast<ESkillGroup>(group));
+	if (!pList || !out_text || idx < 0 || static_cast<size_t>(idx) >= pList->size())
+		return false;
 
-	static int proPetrify = pData->resists[EResistType::ProPetrify].right;
-	if (ImGui::InputInt("ProPetrify", &proPetrify))
-	{
-		pData->resists[EResistType::ProPetrify].right = proPetrify;
-	}
-
-	static int proPoison = pData->resists[EResistType::ProPoison].right;
-	if (ImGui::InputInt("ProPoison", &proPoison))
-	{
-		pData->resists[EResistType::ProPoison].right = proPoison;
-	}
-
-	static int proIce = pData->resists[EResistType::ProIce].right;
-	if (ImGui::InputInt("ProIce", &proIce))
-	{
-		pData->resists[EResistType::ProIce].right = proIce;
-	}
-
-	static int proGas = pData->resists[EResistType::ProGas].right;
-	if (ImGui::InputInt("ProGas", &proGas))
-	{
-		pData->resists[EResistType::ProGas].right = proGas;
-	}
+	static std::string name;
+	name = SkillTypeToStr((*pList)[idx]);
+	*out_text = name.c_str();
+	return true;
 }
 
 bool g_bAddLevel = false;
@@ -460,7 +419,7 @@ extern bool Teleport(float dist);
 static void TabSkills()
 {
 	auto pLocal = GetLocalPlayer();
-	if (!pLocal)
+	if (!pLocal || !pLocal->IsValid())
 		return;
 
 	auto pData = pLocal->GetData();
@@ -477,110 +436,33 @@ static void TabSkills()
 		"Diabolic",
 	};
 
-	static const char* wpns[] = {
-		"Dagger", "Sword", "MaceAndHammer",
-		"Axe", "Staff", "Polearm",
-		"TwoHanded", "Throw", "Bow",
-	};
-
-	static const char* defs[] = {
-		"Cloth", "Leather", "Chain", "Scale",
-		"Plate", "Shield", "Parry",
-	};
-
-	static const char* magic[] = {
-		"Arcane", "Crystal", "Nether",
-		"Rune", "Alchemy", "Scribe",
-	};
-
-	static const char* thief[] = {
-		"Sneak", "Inspect", "Picklock",
-		"DisarmTrap", "PickPocket",
-	};
-
-	static const char* general[] = {
-		"Athletics", "Scout", "Bargain",
-		"Repair", "Bash",
-	};
-
-	static const char* diabolic[] = {
-		"Dual",
-		"Identify",
-		"Channel",
-		"MagicWeapon",
-		"Backstab",
-		"LethalStrike",
-		"Stun",
-		"BleedingWound",
-		"Lifesteal",
-		"Hawkeye",
-		"Ironwill",
-		"Spellfire",
-		"ShadowlordSkill",
-		"KungFu",
-		"Terror",
-		"Phantasm",
-		"DualTwoHanded",
-		"DragonFire",
-		"WhirlWild",
-		"DivineMend",
-		"Entangle",
-		"Seduction",
-		"TwistedMaster",
-		"Cripple"
-	};
-
 	static int skill = 0;
 	if (ImGui::Combo("Group", &group, groups, IM_ARRAYSIZE(groups)))
-	{
 		skill = 0;
-	}
 
-	switch (group)
-	{
-	default:
-	case 0:
-		ImGui::Combo("Skill", &skill, wpns, IM_ARRAYSIZE(wpns));
-		break;
+	const auto pList = Skills::GetSkillsByGroup(static_cast<ESkillGroup>(group));
+	if (!pList || pList->empty())
+		return;
 
-	case 1:
-		ImGui::Combo("Skill", &skill, defs, IM_ARRAYSIZE(defs));
-		break;
+	if (skill < 0 || static_cast<size_t>(skill) >= pList->size())
+		skill = 0;
 
-	case 2:
-		ImGui::Combo("Skill", &skill, magic, IM_ARRAYSIZE(magic));
-		break;
+	ImGui::Combo("Skill", &skill, SkillGetter, &group, static_cast<int>(pList->size()));
+	if (skill < 0 || static_cast<size_t>(skill) >= pList->size())
+		return;
 
-	case 3:
-		ImGui::Combo("Skill", &skill, thief, IM_ARRAYSIZE(thief));
-		break;
+	const auto id = (*pList)[skill];
+	if (id < 0 || id >= ESkillType::SkillTypeMax)
+		return;
 
-	case 4:
-		ImGui::Combo("Skill", &skill, general, IM_ARRAYSIZE(general));
-		break;
+	auto& selected = pData->skills[id];
+	int lvl = selected.level;
+	int xp = selected.xp;
+	if (ImGui::InputInt("Level", &lvl) && lvl >= 0)
+		selected.level = lvl;
 
-	case 5:
-		ImGui::Combo("Skill", &skill, diabolic, IM_ARRAYSIZE(diabolic));
-		break;
-	}
-
-	if (auto pList = Skills::GetSkillsByGroup(static_cast<ESkillGroup>(group)))
-	{
-		auto id = (*pList)[skill];
-		auto& pSkill = pData->skills[id];
-
-		int lvl = pSkill.level;
-		int xp = pSkill.xp;
-		if (ImGui::InputInt("Level", &lvl))
-		{
-			pSkill.level = lvl;
-		}
-
-		if (ImGui::InputInt("XP", &xp))
-		{
-			pSkill.xp = xp;
-		}
-	}
+	if (ImGui::InputInt("XP", &xp) && xp >= 0)
+		selected.xp = xp;
 
 	if (ImGui::Button("Add Level"))
 	{
