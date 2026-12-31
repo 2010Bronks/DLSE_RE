@@ -7,6 +7,16 @@ static bool s_bGameDebug = false;
 static bool s_bShowCoords = false;
 
 extern void RequestUnload();
+
+template<size_t N>
+static std::string_view RecordName(const char (&name)[N])
+{
+	size_t n = 0;
+	while (n < N && name[n])
+		n++;
+	return { name, n };
+}
+
 static void TabElements()
 {
 	auto& style = ImGui::GetStyle();
@@ -86,7 +96,7 @@ static void TabElements()
 				for (auto i = 0u; i < iSpellCount; i++)
 				{
 					auto& spell = pList[i];
-					LOG_DBG("[{}]{} t[{}] lvl[{}] u2[{}] u5[{}] u6[{}] u7[{}]", spell.spellId, spell.name, spell.type, spell.levelNeed, spell.unk2, spell.unk5, spell.unk6, spell.unk7);
+					LOG_DBG("[{}]{} icon[{}] level[{}] school[{}] mana[{}] ordinal[{}] cast[{}]", spell.spellId, RecordName(spell.name), spell.icon, spell.minLevel, spell.school, spell.manaCost, spell.ordinal, spell.castTime);
 
 				}
 				LOG_DBG("========== LOG_SPELLS_END ==========");
