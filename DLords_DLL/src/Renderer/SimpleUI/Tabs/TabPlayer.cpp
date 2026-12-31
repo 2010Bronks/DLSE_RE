@@ -330,7 +330,7 @@ static void TabElements()
 	{
 		if (auto pPly = GetLocalPlayer())
 		{
-			for (int i = 0; i < 40; i++)
+			for (int i = 0; i < HeraldyCount; i++)
 			{
 				LOG("Heraldy[{}] is {}", HeraldyToStr(static_cast<EHeraldyId>(i)), pPly->IsHeraldyActive(i));
 			}
@@ -341,7 +341,7 @@ static void TabElements()
 	{
 		if (auto pPly = GetLocalPlayer())
 		{
-			for (int i = 0; i < 40; i++)
+			for (int i = 0; i < HeraldyCount; i++)
 			{
 				pPly->SetHeraldy(i, true);
 			}
@@ -352,7 +352,7 @@ static void TabElements()
 	{
 		if (auto pPly = GetLocalPlayer())
 		{
-			for (int i = 0; i < 40; i++)
+			for (int i = 0; i < HeraldyCount; i++)
 			{
 				pPly->SetHeraldy(i, false);
 			}

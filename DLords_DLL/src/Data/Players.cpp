@@ -1,14 +1,15 @@
 #include "precompiled.hpp"
 
+static constexpr int kPlayerCount = 8;
 static CPlayer s_Local{};
-static CPlayer s_Players[8]{};
+static CPlayer s_Players[kPlayerCount]{};
 
 static dl_player_t* s_pPlayers = nullptr; // Player::Init
 static dl_player_t* s_pLocalPlayer = nullptr;
 
 CPlayer* GetPlayerData(int plyId)
 {
-	return &s_Players[plyId];
+	return plyId >= 0 && plyId < kPlayerCount ? &s_Players[plyId] : nullptr;
 }
 
 CPlayer* GetLocalPlayer()
@@ -20,7 +21,7 @@ static void EveryFrame()
 {
 	if (!s_pPlayers)
 	{
-		for (int i = 0; i < 8; i++)
+		for (int i = 0; i < kPlayerCount; i++)
 		{
 			auto& ply = s_Players[i];
 
@@ -30,7 +31,7 @@ static void EveryFrame()
 	}
 	else
 	{
-		for (int i = 0; i < 8; i++)
+		for (int i = 0; i < kPlayerCount; i++)
 		{
 			s_Players[i].Update(&s_pPlayers[i]);
 		}
@@ -120,7 +121,7 @@ static void Init(HookChain_Init::ICallback* chain, CHookChainArgs_Init& args)
 REGISTER_CALLBACK(Init, Init);
 REGISTER_CALLBACK(OnGameFrame, OnGameFrame, HC_PRIORITY_UNINTERRUPTABLE);
 
-void CPlayer::SetBar(stat_bar_t* bar, int16_t value)
+void CPlayer::SetBar(stat_bar_t* bar, uint16_t value)
 {
 	if (!bar)
 		return;
@@ -129,7 +130,7 @@ void CPlayer::SetBar(stat_bar_t* bar, int16_t value)
 	bar->cur = value;
 }
 
-void CPlayer::RestoreBar(stat_bar_t* bar, int16_t amount)
+void CPlayer::RestoreBar(stat_bar_t* bar, int amount)
 {
 	if (!bar)
 		return;
@@ -140,8 +141,14 @@ void CPlayer::RestoreBar(stat_bar_t* bar, int16_t amount)
 		return;
 	}
 
-	if (bar->cur < bar->max)
-		bar->cur = std::clamp(static_cast<int16_t>(bar->cur + amount), static_cast<int16_t>(0), bar->max);
+	if (bar->cur >= bar->max)
+		return;
+
+	// Compare before adding so large restores cannot overflow the sum.
+	if (amount >= bar->max - bar->cur)
+		bar->cur = bar->max;
+	else
+		bar->cur = static_cast<uint16_t>(bar->cur + amount);
 }
 
 void CPlayer::Invalidate()
@@ -152,23 +159,23 @@ void CPlayer::Invalidate()
 }
 
 CPlayer::CPlayer() :
-	m_isValid(false), m_pData(nullptr), m_sName{}
+	m_isValid(false), m_sName{}, m_pData(nullptr)
 {
 
 }
 
-void CPlayer::Update(dl_player_t* m_pData)
+void CPlayer::Update(dl_player_t* data)
 {
-	if (!m_pData)
+	if (!data || !data->szName[0])
 		return Invalidate();
 
-	this->m_pData = m_pData;
-	this->m_isValid = (this->m_pData) && (strlen(this->m_pData->szName) > 0);
+	size_t length = 0;
+	while (length < sizeof(data->szName) && data->szName[length])
+		++length;
 
-	if (!this->m_isValid)
-		return Invalidate();
-
-	m_sName = std::format("{}", this->m_pData->szName);
+	m_sName.assign(data->szName, length);
+	m_pData = data;
+	m_isValid = true;
 }
 
 const bool CPlayer::IsValid() const
@@ -176,7 +183,7 @@ const bool CPlayer::IsValid() const
 	return m_isValid;
 }
 
-void CPlayer::SetHealth(int16_t value)
+void CPlayer::SetHealth(uint16_t value)
 {
 	if (!m_pData)
 		return;
@@ -184,7 +191,7 @@ void CPlayer::SetHealth(int16_t value)
 	SetBar(&m_pData->Health, value);
 }
 
-void CPlayer::SetMana(int16_t value)
+void CPlayer::SetMana(uint16_t value)
 {
 	if (!m_pData)
 		return;
@@ -192,7 +199,7 @@ void CPlayer::SetMana(int16_t value)
 	SetBar(&m_pData->Mana, value);
 }
 
-void CPlayer::RestoreHealth(int16_t amount)
+void CPlayer::RestoreHealth(int amount)
 {
 	if (!IsValid())
 		return;
@@ -200,7 +207,7 @@ void CPlayer::RestoreHealth(int16_t amount)
 	RestoreBar(&m_pData->Health, amount);
 }
 
-void CPlayer::RestoreMana(int16_t amount)
+void CPlayer::RestoreMana(int amount)
 {
 	if (!IsValid())
 		return;
@@ -208,7 +215,7 @@ void CPlayer::RestoreMana(int16_t amount)
 	RestoreBar(&m_pData->Mana, amount);
 }
 
-int16_t CPlayer::GetHealth()
+uint16_t CPlayer::GetHealth()
 {
 	if (!IsValid())
 		return 0;
@@ -216,7 +223,7 @@ int16_t CPlayer::GetHealth()
 	return m_pData->Health.cur;
 }
 
-int16_t CPlayer::GetHealthMax()
+uint16_t CPlayer::GetHealthMax()
 {
 	if (!IsValid())
 		return 0;
@@ -224,7 +231,7 @@ int16_t CPlayer::GetHealthMax()
 	return m_pData->Health.max;
 }
 
-int16_t CPlayer::GetMana()
+uint16_t CPlayer::GetMana()
 {
 	if (!IsValid())
 		return 0;
@@ -232,7 +239,7 @@ int16_t CPlayer::GetMana()
 	return m_pData->Mana.cur;
 }
 
-int16_t CPlayer::GetManaMax()
+uint16_t CPlayer::GetManaMax()
 {
 	if (!IsValid())
 		return 0;
@@ -257,30 +264,26 @@ dl_player_inventory_t* CPlayer::GetInventory(EInvSlot eSlot)
 
 	switch (eSlot)
 	{
-	default:
 	case EInvSlot::eWeapons:
 		return &m_pData->inventory.weapons;
-		break;
 
 	case EInvSlot::eArmor:
 		return &m_pData->inventory.armor;
-		break;
 
 	case EInvSlot::eJewerly:
 		return &m_pData->inventory.jewerly;
-		break;
 
 	case EInvSlot::ePotionsScrolls:
 		return &m_pData->inventory.potions_scrolls;
-		break;
 
 	case EInvSlot::eKeysQuest:
 		return &m_pData->inventory.keys_quest;
-		break;
 
 	case EInvSlot::eJunkBag:
 		return &m_pData->inventory.junk_bag;
-		break;
+
+	default:
+		return nullptr;
 	}
 }
 
@@ -297,35 +300,46 @@ dl_item_t* CPlayer::GetOtherItems(size_t iSlot)
 	if (!IsValid())
 		return nullptr;
 
-	if (iSlot >= 275)
+	if (iSlot >= InventorySlotCount - Other_0)
 		return nullptr;
 
 	return &m_pData->inventory.other[iSlot];
 }
 
+dl_player_shortcut_t* CPlayer::GetShortcut(size_t page, size_t index)
+{
+	if (!IsValid() || page >= 3 || index >= 12)
+		return nullptr;
+
+	return &m_pData->shortcuts[page * 12 + index];
+}
+
+dl_player_lexicon_t* CPlayer::GetLexicon(size_t npcId)
+{
+	if (!IsValid() || npcId >= 160)
+		return nullptr;
+
+	return &m_pData->lexicon[npcId];
+}
+
 bool CPlayer::IsHeraldyActive(int id)
 {
 	auto pData = GetData();
-	if (!pData)
+	if (!pData || id < 0 || id >= HeraldyCount)
 		return false;
 
-	int arrayIndex = id / 32 + 14;
-	int bitOffset = id % 32;
-
-	return (pData->heraldy[arrayIndex] & (1 << bitOffset)) != 0;
+	return (pData->trait[id / 32] & (1u << (id % 32))) != 0;
 }
 
 void CPlayer::SetHeraldy(int id, bool value)
 {
 	auto pData = GetData();
-	if (!pData)
+	if (!pData || id < 0 || id >= HeraldyCount)
 		return;
 
-	int arrayIndex = id / 32 + 14;
-	int bitMask = 1 << (id % 32);
-
+	const uint32_t bitMask = 1u << (id % 32);
 	if (value)
-		pData->heraldy[arrayIndex] |= bitMask;
+		pData->trait[id / 32] |= bitMask;
 	else
-		pData->heraldy[arrayIndex] &= ~bitMask;
+		pData->trait[id / 32] &= ~bitMask;
 }

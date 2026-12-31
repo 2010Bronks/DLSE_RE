@@ -330,7 +330,7 @@ namespace Item
 			return false;
 		}
 
-		if (!pPly || !strlen(pPly->szName))
+		if (!pPly || !pPly->szName[0])
 		{
 			LOG_ERROR("[Item::AddToPlayer] Invalid Player pointer.");
 			return false;
@@ -361,7 +361,7 @@ namespace Item
 			return false;
 		}
 
-		if (!pPly || !strlen(pPly->szName))
+		if (!pPly || !pPly->szName[0])
 		{
 			LOG_ERROR("[Item::ClearAllForPlayer] Invalid Player pointer.");
 			return false;

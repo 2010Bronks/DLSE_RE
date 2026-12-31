@@ -21,7 +21,7 @@ enum EClassType : uint8_t
 	Celestial,
 	Paladin,
 
-	// Rougue Tier 2
+	// Rogue Tier 2
 	Hunter,
 	Trickster,
 
@@ -32,7 +32,7 @@ enum EClassType : uint8_t
 	Monk,
 	Budoka,
 
-	// Ew, woman Tier 2
+	// Female classes, Tier 2
 	Valkyrie,
 	Enchantress,
 
@@ -48,7 +48,7 @@ enum EClassType : uint8_t
 	Stargazer,
 	Crusader,
 
-	// Rouge Tier 3
+	// Rogue Tier 3
 	Rangelord,
 	Cabalist,
 
@@ -59,7 +59,7 @@ enum EClassType : uint8_t
 	Dragonlord,
 	Ninjalord,
 
-	// Ew, woman Tier 3
+	// Female classes, Tier 3
 	WarWitch,
 
 	// Exclusive Tier 3
@@ -74,8 +74,12 @@ enum EClassType : uint8_t
 	Illusionist,
 	Assassin,
 	WarAngel,
+
+	Wizard = Wizzard,
+	Rangerlord = Rangelord,
 };
 
+// SDK indices 0..55 correspond to engine skill IDs 1..56.
 enum ESkillType : int32_t
 {
 	NoSkill = -1,
@@ -247,12 +251,12 @@ static const std::string SkillGroupToStr(ESkillGroup num)
 #undef SKILL_GP_NUM_CASE
 }
 
-#define HIDE_FIELD(field) private: field; public:
-
+// These records start at odd offsets in the packed PC.
+#pragma pack(push, 1)
 struct skill_t
 {
-	uint32_t level;
-	uint32_t xp;
+	union { int32_t level; int32_t rank; };
+	union { int32_t xp; int32_t progress; };
 };
 static_assert(sizeof(skill_t) == 8);
 
@@ -282,8 +286,8 @@ enum EResistType : uint32_t
 
 struct stat_t
 {
-	int16_t left;
-	int16_t right;
+	union { int16_t left; int16_t base; };
+	union { int16_t right; int16_t current; };
 };
 static_assert(sizeof(stat_t) == 4);
 
@@ -296,10 +300,14 @@ static_assert(sizeof(race_stat_t) == 24);
 
 struct stat_bar_t
 {
-	int16_t cur;
-	int16_t max;
+	uint16_t cur;
+	uint16_t max;
 };
 static_assert(sizeof(stat_bar_t) == 4);
+#pragma pack(pop)
+static_assert(alignof(stat_bar_t) == 1);
+static_assert(alignof(stat_t) == 1);
+static_assert(alignof(skill_t) == 1);
 
 enum ERaceType : uint16_t
 {
@@ -389,10 +397,20 @@ enum EInvSlotIndex : uint32_t
 	OnPlayer_Range = 133,
 
 	Other_0 = 134,
-	Other_275 = 409,
+	Other_274 = 408,
+	Other_275 = 409,	// legacy end sentinel
+
+	OnPlayer_Quiver = 134,
+	OnPlayer_Hair = 135,
+	Slot_Punch = 405,
+	Slot_Kick = 406,
+	Slot_Tail = 407,
+	Slot_Bite = 408,
+	InventorySlotCount = 409,
 };
 
 #undef ENUM_ADD_INV_SLOT
+#undef ENUM_ADD_INV_SLOT_ENTRY
 
 struct dl_player_inventory_t
 {
@@ -428,14 +446,14 @@ struct dl_player_items_t
 
 	dl_on_player_items_t on_player;			// [120;133]
 
-	dl_item_t other[275];					// [134;409]
-
-	/*
-		[126;143] rune magic
-		[206;234] katals
-		[271;274] punches
-	*/
+	// The engine equipment scan includes slots 134..139 of this range.
+	dl_item_t other[InventorySlotCount - Other_0];	// [134;408]
 };
+static_assert(sizeof(dl_player_inventory_t) == 20 * sizeof(dl_item_t));
+static_assert(sizeof(dl_on_player_items_t) == 14 * sizeof(dl_item_t));
+static_assert(sizeof(dl_player_items_t) == InventorySlotCount * sizeof(dl_item_t));
+static_assert(offsetof(dl_player_items_t, on_player) == 120 * sizeof(dl_item_t));
+static_assert(offsetof(dl_player_items_t, other) == Other_0 * sizeof(dl_item_t));
 
 enum EHeraldyId
 {
@@ -479,6 +497,14 @@ enum EHeraldyId
 	TheKnaveOfWands = 37,
 	TheKnaveOfSwords = 38,
 	TheKnaveOfCups = 39,
+	HeraldyCount = 40,
+
+	TheHierophant = TheHeirophant,
+	TheMerchant = TheMerchang,
+	TheWizard = TheWizzard,
+	ThePrinceOfDeath = TheKnaveOfStars,
+	TheQueenOfFire = TheKnaveOfWands,
+	TheKingOfSwords = TheKnaveOfSwords,
 };
 
 static const std::string HeraldyToStr(EHeraldyId num)
@@ -570,141 +596,156 @@ static const std::string HeraldyToStr(EHeraldyId num)
 }
 
 
+// Steam PC record (d6pc.h). The same record is used for saves and live PCs.
 #pragma pack(push, 1)
+struct dl_player_orders_t
+{
+	int8_t banner;
+	uint8_t stoneOp;
+	uint8_t follow;
+};
+static_assert(sizeof(dl_player_orders_t) == 3);
+
+struct dl_player_shortcut_t
+{
+	int32_t type;	// 0 = empty, 1 = item
+	int32_t slot;	// -1 when empty
+	int32_t item;
+};
+static_assert(sizeof(dl_player_shortcut_t) == 0xC);
+
+struct dl_player_lexicon_t
+{
+	int16_t keys[79];
+	int16_t count;
+};
+static_assert(sizeof(dl_player_lexicon_t) == 0xA0);
+static_assert(offsetof(dl_player_lexicon_t, count) == 0x9E);
+
 struct dl_player_t
 {
-	int iHeartBeatSender;
-	int unk2;
-
+	union { uint32_t owner; int32_t iHeartBeatSender; };
+	int32_t rosterSlot;
 	char szName[32];
 
 	int16_t isFemale;
 	ERaceType iRaceID;
-	int16_t unk3;
-	EClassType iClassID;
-
-	int16_t unk4;
-	int8_t unk5;
-	int8_t unk6;
-	int16_t statsOverall;
-	int16_t unk8;
-	int16_t unk9;
-	int16_t modelPrefixId;
-	int16_t unk11;
-	int8_t unk12;
-	int8_t unk13;
-	int8_t unk14;
-	int8_t unk15;
-	int16_t unk16;
+	int16_t role;
+	union { EClassType iClassID; int8_t classes[5]; };
+	union { int16_t age; int16_t statsOverall; };
+	int16_t weight;
+	int16_t height;
+	union { int16_t model; int16_t modelPrefixId; };
+	int16_t portrait;
+	uint8_t face;
+	uint8_t hair;
+	uint8_t beard;
+	uint8_t skin;
+	int16_t status;
 
 	stat_t stats[EStatType::StatTypeMax];
-
 	stat_bar_t Health;
 	stat_bar_t Mana;
 
-	__int16 iDexterity3;
-	__int16 iDexterity4;
-
-	stat_bar_t DodgeParryChance;
-
-	__int16 iArmor;
-	__int16 iAttackSpeed16;
-
-	__int32 N00000506;
-
+	union { int16_t attack; int16_t iDexterity3; };
+	union { int16_t currentAttack; int16_t iDexterity4; };
+	int16_t parry;
+	int16_t currentParry;
+	int16_t iArmor;
+	union { int16_t delay; int16_t iAttackSpeed16; };
+	int32_t speed;
 	int16_t iCritChance;
-	__int16 N0000050C;
-	int16_t iReputation;
-
-	__int16 N00000510;
-	__int16 N00000512;
-	__int16 N00000514;
-	__int16 N00000516;
-	__int16 N00000518;
-	__int16 N0000051A;
-
-	int16_t iStatFromItem1;
-	int16_t iStatFromItem2;
-	int16_t iStatFromItem3;
-	int16_t iStatFromItem4;
-	int16_t iStatFromItem5;
-	int16_t iStatFromItem6;
-	int16_t iStatFromItem7;
-	int16_t iStatFromItem8;
-
-	__int16 N0000052C;
-	__int16 N0000052E;
-	__int16 N00000530;
-	__int16 N00000532;
-
-	int32_t iAttackSpeed32;
-
-	__int16 iDefense;
-	
+	int16_t damageBonus;
+	union { int16_t influence; int16_t iReputation; };
+	uint8_t unk079[12];
+	int16_t equipStats[12];
+	union { uint32_t rampUp; int32_t iAttackSpeed32; };
+	union { int16_t shield; int16_t iDefense; };
 	stat_t resists[EResistType::ResistTypeMax];
 
-	__int32 iMoney;
-	__int32 iExpPoints; 
-	__int32 iExpPoints2;  
-	__int32 iSkillPoints; 
-	__int32 iBonusPoints;  
+	int32_t iMoney;
+	int32_t iExpPoints;
+	union { int32_t points; int32_t iExpPoints2; };
+	int32_t iSkillPoints;
+	int32_t iBonusPoints;
+	int16_t iLevel16;
+	union { int32_t regenTime; int32_t iLevel32; };	// legacy alias, not a level
+	uint8_t unk0D5[32];
+	uint32_t unk0F5;
+	int32_t iKills;
+	int32_t iDeaths;
+	int32_t iPvpKills;
+	int32_t iAssists;
 
-	int16_t iLevel16; 
-	int32_t iLevel32;
+	// Preserve the SDK's zero-based indexing while covering all 64 records.
+	skill_t skill0;
+	skill_t skills[ESkillType::SkillTypeMax];	// Steam IDs 1..56
+	skill_t reservedSkills[7];	// Steam slots 57..63
+	uint32_t trait[4];	// 128 bits, first 40 used by heraldry
 
-	__int32 N00000437;
-	__int32 N00000576;
-	__int32 N00000578;
-	__int32 N0000057A;
-	__int32 N0000057C;
-	__int32 N0000057E;
-	__int32 N00000580;
-	__int32 N00000582;
-	__int32 N00000584;
-	__int32 iKills;
-	__int32 iDeaths;
-	__int32 iPvpKills;
-	__int32 N0000058C;
-	__int32 N0000058E;
+	int16_t weapon[4];
+	int16_t ammunition[4];
+	int16_t shieldItem[2];
+	int16_t armorItem[12];
+	float capacity;
+	float carryLoad;
+	dl_player_orders_t orderOps;
+	int16_t maxFatigue;
+	int16_t fatigue;
+	uint32_t affliction[16];
+	uint32_t drainDelay;
+	int32_t spokeNumber;
+	uint32_t formDuration;
+	uint8_t unk3A0[24];
+	uint16_t form;
 
-	int16_t unk999;
-	int16_t unk998;
-
-	skill_t skills[ESkillType::SkillTypeMax];
-
-	int heraldy[18];
-
-	int16_t unk17;
-	int16_t unk18;
-	int16_t unk19;
-	int16_t unk20;
-	int32_t unk21;
-	int32_t unk22;
-	int16_t unk23_l;
-	int16_t unk23_h;
-	int32_t unk24;
-	int32_t unk25;
-	int32_t unk26;
-	int32_t unk27;
-	int32_t unk28;
-	int32_t unk29;
-	float unk30;
-	float unk31;
-	int16_t unk32;
-	int8_t unk33;
-	int16_t unk34;
-	int16_t unk35;
-
-	HIDE_FIELD(uint8_t dummy3[1290]);
+	int8_t questFlags[256];
+	int8_t npcRating[160];
+	uint32_t npcFlags[160];
+	uint32_t gameReg;
+	uint32_t boon;
+	uint32_t repairSpent;
+	int32_t repairState;
+	int32_t identifySpent;
+	int32_t identifyState;
+	int32_t freezeCount;
+	int32_t freezeTimer;
+	int32_t paralyzeCount;
+	int32_t paralyzeTimer;
+	int32_t weaponHand;
+	uint8_t unk806[88];
 
 	dl_player_items_t inventory;
-
-	int32_t unk36;
-	vector3 unk37[3];
-
-	HIDE_FIELD(uint8_t dummy4[25992]);
+	dl_player_shortcut_t shortcuts[36];	// page * 12 + index
+	dl_player_lexicon_t lexicon[160];	// one per NPC
 };
 #pragma pack(pop)
+
+static_assert(offsetof(dl_player_t, rosterSlot) == 0x004);
+static_assert(offsetof(dl_player_t, classes) == 0x02E);
+static_assert(offsetof(dl_player_t, age) == 0x033);
+static_assert(offsetof(dl_player_t, status) == 0x041);
+static_assert(offsetof(dl_player_t, attack) == 0x063);
+static_assert(offsetof(dl_player_t, equipStats) == 0x085);
+static_assert(offsetof(dl_player_t, resists) == 0x0A3);
+static_assert(offsetof(dl_player_t, regenTime) == 0x0D1);
+static_assert(offsetof(dl_player_t, iKills) == 0x0F9);
+static_assert(offsetof(dl_player_t, iAssists) == 0x105);
+static_assert(offsetof(dl_player_t, skill0) == 0x109);
+static_assert(offsetof(dl_player_t, reservedSkills) == 0x2D1);
+static_assert(offsetof(dl_player_t, trait) == 0x309);
+static_assert(offsetof(dl_player_t, weapon) == 0x319);
+static_assert(offsetof(dl_player_t, capacity) == 0x345);
+static_assert(offsetof(dl_player_t, orderOps) == 0x34D);
+static_assert(offsetof(dl_player_t, affliction) == 0x354);
+static_assert(offsetof(dl_player_t, form) == 0x3B8);
+static_assert(offsetof(dl_player_t, questFlags) == 0x3BA);
+static_assert(offsetof(dl_player_t, npcRating) == 0x4BA);
+static_assert(offsetof(dl_player_t, npcFlags) == 0x55A);
+static_assert(offsetof(dl_player_t, gameReg) == 0x7DA);
+static_assert(offsetof(dl_player_t, weaponHand) == 0x802);
+static_assert(offsetof(dl_player_t, shortcuts) == 0x550E);
+static_assert(offsetof(dl_player_t, lexicon) == 0x56BE);
 
 static constexpr auto dl_player_t_size = sizeof(dl_player_t);
 static_assert(dl_player_t_size == 0xBABE); // 47806
