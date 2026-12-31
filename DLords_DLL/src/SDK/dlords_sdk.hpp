@@ -92,6 +92,7 @@ namespace DLords::DEEP6
 	constexpr auto MAX_SWITCHES = 255;
 	constexpr auto MAX_TRAPS = 256;
 
+	constexpr auto MAX_WORLDOBJECTS = 4096;
 	constexpr auto MAX_MONRECS = 256;
 
 	constexpr auto MAX_COMMANDLINE_ARGS = 32;

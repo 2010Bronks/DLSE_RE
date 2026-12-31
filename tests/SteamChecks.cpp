@@ -22,6 +22,22 @@ namespace
 			Spells::FindById(nullptr, 3, 1) == nullptr;
 	}
 
+	// Test pointer identity without instantiating a live game object.
+	extern dl_object_t first;
+	extern dl_object_t last;
+	constexpr bool CheckObjectIds()
+	{
+		dl_object_t* slots[] = { &first, nullptr, &last };
+
+		return Objects::Lookup(slots, 3, 0) == &first &&
+			Objects::Lookup(slots, 3, 1) == nullptr &&
+			Objects::Lookup(slots, 3, 2) == &last &&
+			Objects::Lookup(slots, 3, 3) == nullptr &&
+			Objects::Lookup(slots, 4097, 0) == nullptr &&
+			Objects::Lookup(nullptr, 3, 1) == nullptr;
+	}
+
 	static_assert(Spells::SpellCount == 145);
 	static_assert(CheckSpellIds());
+	static_assert(CheckObjectIds());
 }
