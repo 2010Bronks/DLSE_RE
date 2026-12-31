@@ -151,9 +151,10 @@ static void EveryFrame()
 		Draw::Debug(9, std::format("iSpoke: {}", GetSpokeStr()));
 		Draw::Debug(10, std::format("Yaw[{}] Norm[{}]", pEnt->rot.y, rot.y));
 		Draw::Debug(11, std::format("Vel: [{}] [{}] [{}] [{}]", pEnt->velImpulse.x, pEnt->velImpulse.y, pEnt->velImpulse.z, pEnt->velImpulseLen));
-		Draw::Debug(12, std::format("Gravity: [{}]", pEnt->pObject->fScaledFrametimeSec));
-		Draw::Debug(12, std::format("Hz next dmg time left: [{}]", pEnt->nextSomethingDamageTime));
-		//pEnt->pObject->fScaledFrametimeSec = 0.0f;
+		if (pEnt->pObject)
+			Draw::Debug(12, std::format("Vertical speed: [{}]", pEnt->pObject->velocity));
+		Draw::Debug(13, std::format("Damage timer: [{}]", pEnt->damageTimer));
+		//pEnt->pObject->velocity = 0.0f;
 	}
 
 	static bool once = true;

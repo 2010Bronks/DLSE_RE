@@ -17,6 +17,23 @@ static std::string_view RecordName(const char (&name)[N])
 	return { name, n };
 }
 
+template<size_t N>
+static void LogInventory(const char* group, const dl_item_t (&slots)[N])
+{
+	for (size_t i = 0; i < N; i++)
+	{
+		const auto& item = slots[i];
+		if (item.itemIdx <= 0)
+			continue;
+
+		if (auto info = ItemInfo::Get(item.itemIdx))
+		{
+			LOG("[{} {}] {}[{}] quantity[{}] price[{}] type[{}]", group, i,
+				RecordName(info->name), item.itemIdx, item.quantity, info->price, info->GetTypeStr());
+		}
+	}
+}
+
 static void TabElements()
 {
 	auto& style = ImGui::GetStyle();
@@ -137,32 +154,9 @@ static void TabElements()
 			ImGui::Text(pMon->name);
 			if (ImGui::Button("Log Inv"))
 			{
-				LOG("[{}] Inventory:", pEnt->pMonster->name);
-				for (int i = 0; i < 10; i++)
-				{
-					auto& item = pEnt->inventory[i];
-					if (item.itemIdx <= 0 || item.itemIdx > 955)
-						continue;
-
-					auto itemInfo = ItemInfo::Get(item.itemIdx);
-					if (!itemInfo)
-						continue;
-
-					LOG("\t[{}] {}[{}] c[{}] p[{}] t[{}]", i, itemInfo->name, item.itemIdx, itemInfo->count, itemInfo->price, itemInfo->type);
-				}
-				for (int i = 0; i < 6; i++)
-				{
-					auto& item = pEnt->inv_loot[i];
-					if (item.itemIdx <= 0 || item.itemIdx > 955)
-						continue;
-
-					auto itemInfo = ItemInfo::Get(item.itemIdx);
-					if (!itemInfo)
-						continue;
-
-					LOG("\t[{}] {}[{}] c[{}] p[{}] t[{}]", i, itemInfo->name, item.itemIdx, itemInfo->count, itemInfo->price, itemInfo->type);
-				}
-				LOG("\n", pEnt->pMonster->name);
+				LOG("[{}] Inventory", RecordName(pMon->name));
+				LogInventory("Inventory", pEnt->inventory);
+				LogInventory("Armor", pEnt->armorInventory);
 			}
 		}
 	}

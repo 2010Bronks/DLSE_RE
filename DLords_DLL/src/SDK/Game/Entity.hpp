@@ -1,22 +1,18 @@
 #pragma once
 #include <cstddef>
+#include <stdint.h>
 
+// Steam 1.60M.R5, Win32. Explicit padding keeps the native offsets under pack(1).
 #pragma pack(push, 1)
-//?
-#if 0
-enum EObjtype
-{
-	NOTYPE = 0,
-	BSP,
-	MISSILE,
-	WHEEL,
-	PROP,
-	ATTACH,
-	MONSTER,
-	ITEM,
-};
-#endif
+static_assert(sizeof(void*) == 4);
+static_assert(sizeof(vector3) == 12);
+static_assert(sizeof(m3x3_t) == 36);
+static_assert(sizeof(dl_item_t) == 0x30);
 
+// Paired field aliases retain older SDK names at their original offsets.
+// Prefer the first spelling when both are available.
+
+// SDK display values. The engine stores a low 16-bit index and high flag bits.
 enum EObjtype : uint8_t
 {
 	NOTYPE = 0,
@@ -49,51 +45,121 @@ static const std::string ObjTypeToStr(EObjtype num)
 #undef PACKET_NUM_CASE
 }
 
+enum EObjectIdMask : uint32_t
+{
+	OBJID_INDEX = 0xffff,
+	OBJID_MISSILE = 0x02000000,
+	OBJID_SHIPWHEEL = 0x04000000,
+	OBJID_PROP = 0x08000000,
+	OBJID_ATTACH = 0x10000000,
+	OBJID_MONSTER = 0x20000000,
+	OBJID_ITEM = 0x40000000,
+	OBJID_BSP = 0x80000000,
+};
+
 struct objid_t
 {
-	//union
-	//{
-	//	struct
-	//	{
-	//		EObjtype type : 8;
-	//		int32_t id : 24;
-	//	};
-	//
-	//	int32_t value;
-	//};
-	EObjtype type;
-	int16_t id;
+	uint16_t id;
+	uint16_t flags;
 
-	int8_t pad;
+	constexpr uint32_t GetValue() const
+	{
+		return id | (static_cast<uint32_t>(flags) << 16);
+	}
+
+	constexpr EObjtype GetType() const
+	{
+		switch (GetValue() & 0xFE000000u)
+		{
+		case OBJID_MONSTER: return MONSTER;
+		case OBJID_ATTACH: return ATTACH;
+		case OBJID_MISSILE: return MISSILE;
+		case OBJID_PROP: return PROP;
+		case OBJID_ITEM: return ITEM;
+		case OBJID_BSP: return BSP;
+		case OBJID_SHIPWHEEL: return WHEEL;
+		default: return NOTYPE;
+		}
+	}
 };
+static_assert(sizeof(objid_t) == 4);
+static_assert(offsetof(objid_t, id) == 0);
+
+enum EMonsterSoundGroup : int
+{
+	MONSND_MOVE = 0,
+	MONSND_IDLE = 1,
+	MONSND_WOUND = 2,
+	MONSND_DEATH = 3,
+	MONSND_FIGHT = 4,
+	MONSND_SPELL = 5,
+	MONSND_BREATH = 8,
+	MONSND_GAZE = 9,
+	MONSND_NUMOF = 16,
+};
+
+struct dl_sound_group_t
+{
+	int8_t count;	// 0..3
+	int8_t delay;	// cooldown scale in seconds
+	int16_t timer;	// shared by actors using this cached definition
+	int16_t sound[3];
+};
+static_assert(sizeof(dl_sound_group_t) == 0xA);
 
 struct dl_monster_sound_t
 {
-	uint8_t pad[184];
+	int32_t id;
+	char name[20];
+	dl_sound_group_t groups[MONSND_NUMOF];
 };
+static_assert(sizeof(dl_monster_sound_t) == 0xB8);
+static_assert(offsetof(dl_monster_sound_t, groups) == 0x18);
 static constexpr auto dl_monster_sound_t_size = sizeof(dl_monster_sound_t);
 
+enum EMonsterRecordFlags : uint32_t
+{
+	MONREC_HAIR = 0x00000001,
+	MONREC_SHORTHAIR = 0x00000002,
+	MONREC_RUN = 0x00000008,
+	MONREC_FIXED = 0x00000020,
+	MONREC_INVISIBLE = 0x00000040,
+	MONREC_FLY = 0x00000100,
+	MONREC_MOUNT = 0x00000200,
+	MONREC_TRANSLUCENT = 0x00000400,
+	MONREC_SWIM = 0x00000800,
+	MONREC_EYES = 0x00001000,
+	MONREC_AMPHIBIAN = 0x00002000,
+	MONREC_WARSHIP = 0x00004000,
+	MONREC_HUNTER = 0x00008000,
+	MONREC_RAFT = 0x00010000,
+	MONREC_FLIER = 0x00020000,
+	MONREC_HIGHFLIER = 0x00040000,
+	MONREC_ENTRY = 0x00080000,
+	MONREC_FAUNA = 0x00100000,
+	MONREC_KEEP = 0x00400000,
+	MONREC_NOTARGET = 0x00800000,
+};
 
 struct dl_monster_candidate_t
 {
-    int8_t selectionGroup;       // 0 = unused
-    int8_t chance;
-    int16_t itemOrAttackId;
+	int8_t selectionGroup;       // 0 = unused
+	int8_t chance;
+	int16_t itemOrAttackId;
 };
 static_assert(sizeof(dl_monster_candidate_t) == 4);
 
-static_assert(sizeof(void*) == 4);
-
+// MonRec (D6MONS). Pointer fields are live cache entries.
 struct dl_monster_t
 {
 	char name[22]; 		// 21 chars max + 1 NUL
 	int16_t creatureType; 	// 16 types, 0..15
 	int16_t npcProfileId; 	// D6NPC profile ID
 	int16_t sex;		// 0 = male, 1 = female
-	int16_t raceBodyProfile;// race/body type, 0..15
+	int16_t raceBodyProfile;	// clan
 	int16_t legacyWwRoleId;	// W&W role, can't find consumer in dlords
 	int16_t alignment;	// 0 = evil, 50 = neutral, 100 = good
-	int16_t unknown022;	// can't fnd consumer anywhere, W&W uses 00 and 50, dlords uses 50 only
+	union { int16_t alignType; int16_t unknown022; };	// source label only
 	int16_t objectWeight;	// knockback weight
 	int16_t verticalExtent;	// height override
 	int32_t moveSpeed;	// base speed, scaled by difficulty
@@ -103,8 +169,8 @@ struct dl_monster_t
 	int16_t agility;
 	int16_t vitality;	// air = 10 + 2 * vitality
 	int16_t honor;
-	int16_t legacyWwWill;	// W&W will, cant find use in dlords
-	int16_t legacyWwPresence;	// W&W presence, cant find use in dlords
+	int16_t legacyWwWill;	// W&W will, no known Steam use
+	int16_t legacyWwPresence;	// W&W presence, no known Steam use
 	uint8_t reserved03C[16];	// seems unused
 	int16_t proMagic;
 	int16_t proFire;
@@ -112,21 +178,21 @@ struct dl_monster_t
 	int16_t proPoison;
 	int16_t proIce;
 	int16_t proGas;
-	int16_t legacyWwResistances[10];// W&W resistances, cant find use in CE or steam
+	int16_t legacyWwResistances[10];	// W&W resistances, no known Steam use
 	int32_t level;			// monster level and HP roll count
 	int32_t hpRollRange;
 	int32_t hpBase;
-	int16_t unknown078;		// seems to represent monster power/value? cant find consumer in W&W or CE or steam
+	union { int16_t maxFatigue; int16_t unknown078; };	// source label only
 	int16_t attackRating;
 	int16_t parryRating;
-	int16_t shieldRating;
-	int16_t legacyMonsterSkill;	// W&W combat skill, cant find use in CE or steam
+	union { int16_t armorRating; int16_t shieldRating; };
+	int16_t legacyMonsterSkill;	// W&W combat skill, no known Steam use
 	int16_t goreEffectType;		// 0 = blood, 1 = bone, 2 = slime, 3 = W&W green blood
 	int16_t legacyAnimSetA;		// W&W animation set
 	int16_t legacyAnimSetB;		// W&W animation set
 	int16_t legacyShadowId;		// W&W shadow ID
 	int16_t verticalNavClearance;	// flight/navigation clearance
-	int16_t unknown08C;		// seems like some kind of aquatic property in W&W, cant find consumers in any game
+	union { int16_t swimDepth; int16_t unknown08C; };		// source label only, Steam use unconfirmed
 	int16_t requiredEnchantRating;	// W&W weapon enchant
 	int16_t primarySpecialId;	// spell/action ID (1-145)
 	int16_t secondarySpecialId;	// spell/action ID (1-145)
@@ -134,11 +200,11 @@ struct dl_monster_t
 	int32_t footprintRadius;	// horizontal collision radius, 0 = model default
 	int32_t xpReward;
 	int16_t requiredTargetQFlag;	// player QFlag index, 0 = no requirement
-	int16_t treasureTableId;	
-	int16_t treasureTableId2;
+	int16_t treasureTableId;
+	union { int16_t stealTreasureTableId; int16_t treasureTableId2; };
 	int16_t reserved0A6;		// unused, always 0
 	dl_trtable_t* pTreasureTable;
-	dl_trtable_t* pTreasureTable2;
+	union { dl_trtable_t* pStealTreasureTable; dl_trtable_t* pTreasureTable2; };
 	int16_t modelId;
 	int16_t modelAuxB2;		// model 25 texture variant selector
 	int16_t modelAuxB4;		// model 25 companion texture variant
@@ -146,9 +212,9 @@ struct dl_monster_t
 	int16_t legacyOverlayB8;	// W&W model overlay 3
 	int16_t legacyOverlayBA;	// W&W model overlay 4
 	dl_monster_candidate_t candidates[16]; // runtime item/attack selection entries
-	int16_t resourceCapacities[6];	// starting/max spell resource pools
+	uint16_t resourceCapacities[6];	// starting/max spell resource pools
 	uint8_t actionIds[16];		// spell/action IDs, 0 = unused, 1-145 valid
-	uint8_t normalFightEnabled;	// !=0 enables ordinary melee attacks
+	int8_t normalFightEnabled;	// !=0 enables ordinary melee attacks
 	int8_t spellChance;		// chance to use actionIds list
 	int8_t jumpPounceChance;	// forward jump/pounce chance
 	int8_t primarySpecialChance;	// chance to use primarySpecialId
@@ -161,18 +227,21 @@ struct dl_monster_t
 	uint8_t reserved122[6];		// unknown, always 0
 	int32_t actionDelay;
 	int32_t secondarySpecialRange;	// 0 = 32768
-	uint32_t flags;			// monster behavior flags
+	uint32_t flags;			// EMonsterRecordFlags
 	uint8_t reserved134[8];		// unknown, always 0
 	int32_t packRollCount;		// encounter size dice
 	int32_t packRollRange;		// sides per encounter size die
 	int32_t packBase;		// flat encounter size bonus
-	int16_t chainThreshold;		// encounter chain continuation threshold
+	int16_t chainThreshold;		// base chance, adjusted by encounter strength in genenc.c
 	int16_t nextMonsterId;		// next D6MONS.DAT monster ID
 	int16_t alternateNextMonsterId;	// alternate next ID, 50% selection
 	int16_t monsterSoundProfileId;	// D6MONSND.DAT ID
 	dl_monster_sound_t* pMonSnd;	// shared mutable sound profile in RAM
 };
-static_assert(sizeof(dl_monster_t) == 340); // 0x154
+static_assert(offsetof(dl_monster_t, alignType) == 0x022);
+static_assert(offsetof(dl_monster_t, maxFatigue) == 0x078);
+static_assert(offsetof(dl_monster_t, swimDepth) == 0x08C);
+static_assert(sizeof(dl_monster_t) == 0x154);
 static_assert(offsetof(dl_monster_t, creatureType) == 0x016);
 static_assert(offsetof(dl_monster_t, npcProfileId) == 0x018);
 static_assert(offsetof(dl_monster_t, moveSpeed) == 0x028);
@@ -194,621 +263,1045 @@ static_assert(offsetof(dl_monster_t, nextMonsterId) == 0x14A);
 static_assert(offsetof(dl_monster_t, monsterSoundProfileId) == 0x14E);
 static_assert(offsetof(dl_monster_t, pMonSnd) == 0x150);
 
+enum EObjectExtension : int
+{
+	OEXT_BOX = 0,
+	OEXT_ITEM = 2,
+	OEXT_MONSTER = 3,
+};
+
+struct dl_object_contents_t
+{
+	int32_t items[10];
+	vector3 offsets[10];
+};
+static_assert(sizeof(dl_object_contents_t) == 0xA0);
+
+struct dl_object_monster_t
+{
+	int32_t index;
+	vector3 offset;
+};
+
 struct dl_object_unk_t
 {
-	int objId;
-	int slotType;
-	char pad1[160];
+	union { int32_t index; int32_t objId; };
+	union { int32_t type; int32_t slotType; };	// EObjectExtension
+	union
+	{
+		char pad1[160]{};
+		dl_item_t item;
+		dl_object_contents_t contents;
+		dl_object_monster_t monster;
+	};
 };
-static_assert(sizeof(dl_object_unk_t) == 168);
+using dl_object_ext_t = dl_object_unk_t;
+static_assert(sizeof(dl_object_ext_t) == 0xA8);
+static_assert(offsetof(dl_object_ext_t, contents) == 8);
 
+// PropRec (events.h)
 struct dl_prop_t
 {
 	char name[22];
-	int16_t modelNum;
-	int16_t modelNum2;
-	int16_t unk1;
-	int unk2;
-	int flags;
-	vector3 unk3;
-	int16_t unk4;
-	int16_t unk5;
+	int16_t objectType;
+	int16_t alternateType;
+	int16_t state;
+	int32_t model;
+	uint32_t flags;
+	float radius;
+	float height;
+	float weight;
+	int16_t replacement;
+	int16_t effect;
 	int16_t soundId;
-	int16_t unk6;
-	int unk7;
-	int16_t unk8;
-	int16_t unk9;
+	int16_t unk036;
+	int32_t soundRate;
+	int16_t emitter;
+	int16_t unk03E;
 };
-static_assert(sizeof(dl_prop_t) == 0x40); // 64
+static_assert(sizeof(dl_prop_t) == 0x40);
+static_assert(offsetof(dl_prop_t, model) == 0x01C);
+static_assert(offsetof(dl_prop_t, radius) == 0x024);
+static_assert(offsetof(dl_prop_t, soundId) == 0x034);
 
-struct attach_slot_t // sizeof=0xC
+enum EObjectAttachmentFlags : uint16_t
 {
-    int16_t isAttached;
-    int16_t pad;
-    struct dl_object_t *pObj;
-    int attachmentFlags;
+	OBJATTACH_ACTIVE = 0x0001,
+	OBJATTACH_HIDDEN = 0x0002,
 };
 
-// size: 332
+struct dl_object_t;
+
+// ObjAttachment (graphobj.h)
+struct attach_slot_t
+{
+	union { uint16_t flags; int16_t isAttached; };
+	uint8_t pad002[2];
+	dl_object_t* pObj;
+	union { uint32_t objID; int32_t attachmentFlags; };
+};
+static_assert(sizeof(attach_slot_t) == 0xC);
+static_assert(offsetof(attach_slot_t, pObj) == 0x004);
+static_assert(offsetof(attach_slot_t, objID) == 0x008);
+
+// ObjectLight (graphobj.h)
+struct dl_object_light_t
+{
+	vector3 position;
+	float base[5];
+	float jitter[5];
+};
+static_assert(sizeof(dl_object_light_t) == 0x34);
+
+// HandTrail (graphobj.h)
+struct dl_hand_trail_t
+{
+	int32_t index;
+	int32_t frames;
+	uint32_t alpha;
+	uint32_t active;
+	vector3 start[32];
+	vector3 end[32];
+	uint32_t remaining[32];
+	uint16_t flags;
+	uint16_t unk392;
+};
+static_assert(sizeof(dl_hand_trail_t) == 0x394);
+
+// CollGrid (grancoll.h)
+struct dl_coll_grid_t
+{
+	int32_t width;
+	int32_t depth;
+	int32_t originX;
+	int32_t originZ;
+	float** heights;
+	uint8_t** blocked;
+};
+static_assert(sizeof(dl_coll_grid_t) == 0x18);
+
+enum EObjectFlags : uint32_t
+{
+	OBJF_NOPHYSICS = 0x0001,
+	OBJF_SELECT = 0x0002,
+	OBJF_DEEPHULL = 0x0004,
+	OBJF_LATCHED = 0x0008,
+	OBJF_SKIPPHYSICS = 0x0010,
+	OBJF_FIXED = 0x0020,
+	OBJF_STACKED = 0x0040,
+	OBJF_STATIC = 0x0080,
+	OBJF_POINTLIT = 0x0100,
+	OBJF_QUEUED = 0x0200,
+	OBJF_ALPHA = 0x0400,
+	OBJF_SHADOW = 0x0800,
+	OBJF_IMPULSE = 0x2000,
+	OBJF_SMASHED = 0x4000,
+	OBJF_GRASS = 0x8000,
+	OBJF_DRAWLAST = 0x10000,
+	OBJF_FRONTONLY = 0x20000,
+	OBJF_LOCKED = 0x40000,
+	OBJF_NOSHADOW = 0x80000,
+	OBJF_NOSIGHT = 0x100000,
+	OBJF_NOENTITY = 0x200000,
+};
+
+enum EObjectPhysicsFlags : uint16_t
+{
+	PHYSF_ONGROUND = 0x01,
+	PHYSF_JUMPING = 0x02,
+	PHYSF_JUMP = 0x04,
+	PHYSF_WALL = 0x08,
+	PHYSF_FLOATING = 0x10,
+	PHYSF_SLOPE = 0x20,
+	PHYSF_JUMPUP = 0x40,
+	PHYSF_ENTITY = 0x80,
+	PHYSF_JUMPFALL = 0x0100,
+	PHYSF_LEAP = 0x0200,
+	PHYSF_LEAPING = 0x0400,
+	PHYSF_LANDED = 0x0800,
+	PHYSF_CLIMBLEDGE = 0x1000,
+	PHYSF_CLIMBUP = 0x2000,
+	PHYSF_CLIMBDOWN = 0x4000,
+	PHYSF_DODGE = 0x8000,
+};
+
+enum EObjectTypeFlags : uint32_t
+{
+	OBJTYPE_PROP = 0,
+	OBJTYPE_TREE = 1,
+	OBJTYPE_MONSTER = 2,
+	OBJTYPE_ITEM = 4,
+	OBJTYPE_EFFECT = 8,
+	OBJTYPE_STATE = 0x10,
+	OBJTYPE_NOSAVE = 0x20,
+};
+
+enum EGraphObjectKind : uint8_t
+{
+	GRAPHOBJ_MODEL = 0,
+	GRAPHOBJ_SPRITE = 1,
+	GRAPHOBJ_PMODEL = 2,
+	GRAPHOBJ_SPRITEGROUP = 2,
+};
+
+enum EEnchantFlags : uint32_t
+{
+	ENCHANTF_RUNESTRIKE = 0x0002,
+	ENCHANTF_RUNEARMOR = 0x0200,
+	ENCHANTF_RESIST = 0x1000,
+	ENCHANTF_FIREPROOF = 0x2000,
+	ENCHANTF_SANCTUARY = 0x10000,
+	ENCHANTF_RESIST_FIRE = 0x01000000,
+	ENCHANTF_RESIST_ICE = 0x02000000,
+	ENCHANTF_RESIST_PETRIFY = 0x04000000,
+	ENCHANTF_SHIELD_BLUE = 0x08000000,
+	ENCHANTF_SHIELD_RED = 0x10000000,
+	ENCHANTF_SHIELD_GOLD = 0x20000000,
+};
+
+enum EActorStatus : int16_t
+{
+	ACTOR_STATUS_OK = 0,
+	ACTOR_STATUS_UNCONSCIOUS = 1,
+	ACTOR_STATUS_STONE = 2,
+	ACTOR_STATUS_DEAD = 3,
+	ACTOR_STATUS_ASH = 4,
+	ACTOR_STATUS_NUMOF = 5,
+};
+
+// ModelVertex (granmodl.h)
+struct dl_model_vertex_t
+{
+	vector3 position;
+	vector3 normal;
+	float u;
+	float v;
+};
+static_assert(sizeof(dl_model_vertex_t) == 0x20);
+
+// ModelMeshBounds (granmodl.h)
+struct dl_model_bounds_t
+{
+	vector3 mins;
+	vector3 maxs;
+	vector3 center;
+	float radius;
+};
+static_assert(sizeof(dl_model_bounds_t) == 0x28);
+
+// ModelPartPose (granmodl.h)
+struct dl_model_part_pose_t
+{
+	granny_model_instance* instance;
+	granny_world_pose* worldPose;
+	dl_model_vertex_t** vertices;
+	float clock;
+	dl_model_bounds_t* meshBounds;
+	vector3 mins;
+	vector3 maxs;
+	vector3 center;
+	float radius;
+};
+static_assert(sizeof(dl_model_part_pose_t) == 0x3C);
+static_assert(offsetof(dl_model_part_pose_t, meshBounds) == 0x010);
+static_assert(offsetof(dl_model_part_pose_t, radius) == 0x038);
+
+// ModelAnimEvent (granmodl.h)
+struct dl_model_anim_event_t
+{
+	float triggerTime;
+	float duration;
+	int16_t sound;
+	int16_t effect;
+	uint16_t flags;
+	uint8_t pad00E[2];
+};
+static_assert(sizeof(dl_model_anim_event_t) == 0x10);
+
+// RecentAnimEvent (granmodl.h)
+struct dl_recent_anim_event_t
+{
+	int16_t code;
+	uint8_t pad002[2];
+	double expires;
+};
+static_assert(sizeof(dl_recent_anim_event_t) == 0xC);
+static_assert(offsetof(dl_recent_anim_event_t, expires) == 0x004);
+
+// ModelInstance (granmodl.h)
+struct dl_model_instance_t
+{
+	uint32_t owner;
+	int16_t dakModelIndex;
+	uint8_t pad006[2];
+	int32_t partCount;
+	dl_model_part_pose_t* parts;
+	float scale;
+	int16_t opacityLevel;
+	int16_t fadeLevel;
+	vector3 pos;
+	vector3 rot;
+	m3x3_t rotMat;
+
+	int16_t baseSlot;
+	int16_t nextSlot;
+	int16_t partSlot;
+	int16_t partLoopSlot;
+	int16_t animations[8];
+	int16_t controlKinds[8];
+	float controlWeights[8];
+	float startTimes[8];
+	float blendTimes[8];
+	int16_t controlFlags[8];
+	granny_control* controls[8];
+	int16_t transition;
+
+	uint8_t pad10E[2];
+	dl_model_anim_event_t events[8][8];
+	float previousTimes[8];
+	uint8_t unk530[108];
+	int16_t recentCount;
+	uint8_t pad59E[2];
+	dl_recent_anim_event_t recent[10];
+
+	int16_t materialCount;
+	int16_t materials[9];
+	int32_t lodState;
+	vector3 shadowLight;
+	float unk63C;
+	uint8_t lightingMode;
+	uint8_t pad641[3];
+	float speed;
+	float baseSpeed;
+	uint8_t mirror;
+	uint8_t pad64D[3];
+	int32_t noRayHit;
+};
+static_assert(sizeof(dl_model_instance_t) == 0x654);
+static_assert(offsetof(dl_model_instance_t, parts) == 0x00C);
+static_assert(offsetof(dl_model_instance_t, baseSlot) == 0x054);
+static_assert(offsetof(dl_model_instance_t, controls) == 0x0EC);
+static_assert(offsetof(dl_model_instance_t, events) == 0x110);
+static_assert(offsetof(dl_model_instance_t, previousTimes) == 0x510);
+static_assert(offsetof(dl_model_instance_t, recent) == 0x5A0);
+static_assert(offsetof(dl_model_instance_t, materialCount) == 0x618);
+static_assert(offsetof(dl_model_instance_t, speed) == 0x644);
+static_assert(offsetof(dl_model_instance_t, noRayHit) == 0x650);
+
+// GraphObj (graphobj.h)
 struct dl_object_t
 {
-	dl_object_t* pBspObj;
+	uint8_t kind;	// EGraphObjectKind
+	uint8_t pad001[3];
 	dl_object_t* pNextObj;
 	vector3 pos;
 	vector3 rot;
-	int32_t unk020;
+	int32_t frame;
 	int16_t bspXTile;
 	int16_t bspZTile;
-	int32_t bspObjId;
-	int16_t bspLeafId;
-	int16_t unk02c;
+	union { int32_t leaf; int32_t bspObjId; };
+	union { int16_t area; int16_t bspLeafId; };
+	uint8_t pad02E[2];
 	m3x3_t rotMat;
-	int32_t iFlags;
-	int32_t unk058;
-	int32_t unk05C;
-	int16_t bspLeafId2;
-	int16_t unk060;
-	vector3 entityPos;
+
+	uint32_t iFlags;	// EObjectFlags
+	dl_object_t* pAltNext;
+	int32_t altLeaf;
+	union { int16_t altArea; int16_t bspLeafId2; };
+	uint8_t pad062[2];
+	vector3 collBase;
 	attach_slot_t* pAttaches[16];
-	int32_t unk0B0;
-	objid_t objID;
-	float fScaledFrametimeSec;
-	int16_t  unk0BC;
-	bool hasParent;
-	__int8  unk0BF;
+
+	int32_t type;	// EObjectTypeFlags
+	union { objid_t objID; uint32_t rawObjID; };
+	// legacy SDK name retained for Events.cpp
+	union { float velocity; float fScaledFrametimeSec; };
+	uint16_t physFlags;	// EObjectPhysicsFlags
+	uint8_t visible;
+	uint8_t pad0BF;
 	dl_object_t* pPrev;
 	dl_object_t* pNext;
-	int32_t unk0C8;
-	int32_t unk0CC;
-	int32_t unk0D0;
-	int16_t animNum;
-	int16_t unk0D4;
-	int32_t unk0D8;
-	int16_t corpseEffectId;
-	int16_t unk0DC_h;
-	void* pAnimInfo;
-	int32_t unk0E4;
-	void* pAnimInfo2;
-	int32_t unk0EC;
-	vector3 size;
-	vector3 unkff;
-	int32_t unk108;
-	vector3 unkVec3;
-	float unk118;
-	int32_t unk11C;
-	float unk120;
-	float unk124;
-	float unk128;
-	vector3 maxs;
+	dl_object_t* pLink;
+	dl_object_t* pPushNext;
+	dl_object_t* pParent;
+	union { int16_t savedAnimation; int16_t animNum; };	// base animation saved by granny.c, -1 if absent
+	uint8_t pad0D6[2];
+	dl_object_ext_t* pExt;
+	union { int16_t emitter; int16_t corpseEffectId; };
+	uint8_t pad0DE[2];
+	dl_model_instance_t* model;
+	dl_model_instance_t* closedModel;
+	dl_model_instance_t* openModel;
+	dl_model_instance_t* unk0EC;
+
+	float radius;
+	float height;
+	float boundRadius;
+	vector3 boundCenter;
+	dl_object_light_t* pLight;
+	vector3 impulse;
+	float impulseSpeed;
+	dl_hand_trail_t* pTrail;
+	float diffuse;
+	float specular;
+	float ambientScale;
 	vector3 mins;
-	int32_t hasDetailedCollision;
-	int32_t unk_z;
+	vector3 maxs;
+	dl_coll_grid_t* pFootprint;
+	union { uint32_t ignoreObjID; uint32_t ownerObjID; };	// collision exclusion in obj_phys.c
 };
-static_assert(sizeof(dl_object_t) == 0x14C); // 332
+static_assert(sizeof(dl_object_t) == 0x14C);
+static_assert(offsetof(dl_object_t, pNextObj) == 0x004);
+static_assert(offsetof(dl_object_t, rotMat) == 0x030);
+static_assert(offsetof(dl_object_t, collBase) == 0x064);
+static_assert(offsetof(dl_object_t, pAttaches) == 0x070);
+static_assert(offsetof(dl_object_t, objID) == 0x0B4);
+static_assert(offsetof(dl_object_t, velocity) == 0x0B8);
+static_assert(offsetof(dl_object_t, visible) == 0x0BE);
+static_assert(offsetof(dl_object_t, pParent) == 0x0D0);
+static_assert(offsetof(dl_object_t, pExt) == 0x0D8);
+static_assert(offsetof(dl_object_t, model) == 0x0E0);
+static_assert(offsetof(dl_object_t, radius) == 0x0F0);
+static_assert(offsetof(dl_object_t, mins) == 0x12C);
+static_assert(offsetof(dl_object_t, maxs) == 0x138);
+static_assert(offsetof(dl_object_t, pFootprint) == 0x144);
 
-enum dl_entity_flags
+enum dl_entity_flags : uint32_t
 {
-	// »грок держит щит подн€тым.
-	RAISE_SHIELD = 1 << 31,
+	MONF_PEACEFUL = 0x00000001,
+	MONF_RUN = 0x00000002,
+	MONF_HURRY = 0x00000004,
+	MONF_IGNORE = 0x00000008,
+	MONF_DESTNAV = 0x00000010,
+	MONF_GUARD = 0x00000020,
+	MONF_INVULNERABLE = 0x00000040,
+	MONF_INANIMATE = 0x00000080,
+	MONF_ENTRY = 0x00000100,
+	MONF_FLIER = 0x00000200,
+	MONF_HIGHFLIER = 0x00000400,
+	MONF_FALLING = 0x00000800,
+	MONF_HARDCRUSH = 0x00001000,
+	MONF_SAFETALK = 0x00002000,
+	MONF_TALKANIM = 0x00004000,
+	MONF_APPROACH = 0x00008000,
+	MONF_KEEP = 0x00010000,
+	MONF_RIDING = 0x00020000,
+	MONF_FELL = 0x00040000,
+	MONF_CRUSHED = 0x00080000,
+	MONF_VANISHED = 0x00100000,
+	MONF_VANISHING = 0x00200000,
+	MONF_FADEOUT = 0x00400000,
+	MONF_HIDDEN = 0x00800000,
+	MONF_INVISIBLE = 0x01000000,
+	MONF_HIDING = 0x02000000,
+	MONF_GENENC = 0x04000000,
+	MONF_SUMMONED = 0x08000000,
+	MONF_FAUNA = 0x10000000,
+	MONF_NETMOVE = 0x20000000,
+	MONF_SKIPANIM = 0x40000000,
+	MONF_LATCHED = 0x80000000,
 
-	// ѕроиграть анимацию приземлени€ и получить урон.
-	HURT_FROM_FALL = 1 << 12,
-	// ѕроиграть анимацию урона от врага и получить урон.
-	HURT_FROM_ENEMY = 1 << 19,
-
-	// !!! »нформаци€ об уроне хранитс€ в каких-то переменных.
-
-	// »грок стоит на месте, но камера двигаетс€, будто игрок перемещаетс€ как обычно.
-	// »грок проигрывает анимации движени€.
-	// »грок становитс€ невидимым дл€ врагов.
-	GHOST = 1 << 20,
+	// Existing SDK names retained as bit aliases.
+	RAISE_SHIELD = MONF_LATCHED,
+	HURT_FROM_FALL = MONF_HARDCRUSH,
+	HURT_FROM_ENEMY = MONF_CRUSHED,
+	GHOST = MONF_VANISHED,
 };
 
-typedef unsigned short Bool16;
-
-struct dl_unk2_t
+enum EMotionFlags : uint16_t
 {
-	int unk1A4;
-	int unk1A8;
-	int unk1AC;
-	int unk1B0;
-	int unk1B4;
-	int unk1B8;
-	int unk1BC;
-	int unk1C0;
-	int unk1C4;
-	int unk1C8;
-	int unk1CC;
-	int unk1D0;
-	int unk1D4;
-	int unk1D8;
-	int unk1DC;
-	int unk1E0;
-	int unk1E4;
-	int unk1E8;
-	int unk1EC;
-	int unk1F0;
-	int unk1F4;
-	int unk1F8;
-	int unk1FC;
-	int unk200;
-	int unk204;
-	int unk208;
-	int unk20C;
-	int unk210;
-	int unk214;
-	int unk218;
-	int unk21C;
-	int unk220;
-	int unk224;
-	int unk228;
-	int unk22C;
-	int unk230;
-	int unk234;
-	int unk238;
-	int unk23C;
-	int unk240;
-	int unk244;
-	int unk248;
-	int unk24C;
-	int unk250;
-	int unk254;
-	int unk258;
-	int unk25C;
-	int unk260;
-	int unk264;
-	int unk268;
-	int unk26C;
-	int unk270;
-	int unk274;
-	int unk278;
-	int unk27C;
-	int unk280;
-	int unk284;
-	int unk288;
-	int unk28C;
-	int unk290;
-	int unk294;
-	int unk298;
-	int unk29C;
-	int unk2A0;
-	int unk2A4;
-	int unk2A8;
-	int unk2AC;
-	int unk2B0;
-	int unk2B4;
-	int unk2B8;
-	int unk2BC;
-	int unk2C0;
-	int unk2C4;
-	int unk2C8;
-	int unk2CC;
-	int unk2D0;
-	int unk2D4;
-	int unk2D8;
-	int unk2DC;
-	int unk2E0;
-	int unk2E4;
-	int unk2E8;
-	int unk2EC;
-	int unk2F0;
-	int unk2F4;
-	int unk2F8;
-	int unk2FC;
-	int unk300;
-	int unk304;
-	int unk308;
-	int unk30C;
-	int unk310;
-	int unk314;
-	int unk318;
-	int unk31C;
-	int unk320;
-	int unk324;
-	int unk328;
-	int unk32C;
-	int unk330;
-	int unk334;
-	int unk338;
-	int unk33C;
-	int unk340;
-	int unk344;
-	int unk348;
-	int unk34C;
-	int unk350;
-	int unk354;
-	int unk358;
-	int unk35C;
-	int unk360;
-	int unk364;
-	int unk368;
-	int unk36C;
-	int unk370;
-	int unk374;
-	int unk378;
-	int unk37C;
-	int unk380;
+	MOTION_WASFLYING = 0x0002,
+	MOTION_JUMP = 0x0004,
+	MOTION_UNDERWATER = 0x0008,
+	MOTION_WATER = 0x0010,
+	MOTION_FLY = 0x0020,
+	MOTION_NOGRAVITY = 0x0040,
+	MOTION_DESCEND = 0x0080,
+	MOTION_HOLDBREATH = 0x0100,
+	MOTION_PROPEL = 0x0200,
+	MOTION_CRASH = 0x0400,
+	MOTION_CRASHED = 0x0800,
+	MOTION_LADDER = 0x1000,
+	MOTION_ONLADDER = 0x2000,
+	MOTION_WASLADDER = 0x4000,
 };
-static constexpr auto dl_unk2_t_size = sizeof(dl_unk2_t);
 
+enum EAttackFlags : uint16_t
+{
+	ATTACKF_GIANTSTRIKE = 0x0001,
+	ATTACKF_2NDWEAPON = 0x0002,
+};
+
+enum EMonsterMode : int16_t
+{
+	MODE_GUARD = -1,
+	MODE_READY = 0,
+	MODE_MOVE = 1,
+	MODE_FIGHT = 2,
+	MODE_SPELL = 3,
+	MODE_USE = 4,
+	MODE_BLOCK = 5,
+	MODE_WOUND = 6,
+	MODE_DEATH = 7,
+	MODE_DIDDLEA = 8,
+	MODE_DIDDLEB = 9,
+	MODE_STEAL = 10,
+	MODE_TALK = 11,
+	MODE_WAIT = 12,
+	MODE_HOLD = 13,
+	MODE_ENTRY = 14,
+	MODE_GIVE = 15,
+	MODE_DISARM = 16,
+	MODE_SUSPEND = 17,
+	MODE_REST = 18,
+};
+
+enum EMonsterAction : int16_t
+{
+	ACTION_SPELL = 16,
+	ACTION_USE = 17,
+	ACTION_CAMP = 18,
+	ACTION_TRADE = 19,
+	ACTION_FIGHT = 21,
+	ACTION_NONE = 22,
+	ACTION_HIDE = 25,
+	ACTION_BITE = 29,
+	ACTION_LATCH = 30,
+	ACTION_GIVE = 31,
+	ACTION_ATTACH = 32,
+	ACTION_TALK = 33,
+	ACTION_STEAL = 34,
+	ACTION_DISARM = 36,
+	ACTION_DETACH = 38,
+	ACTION_TRAIN = 58,
+	ACTION_SPECOP = 70,
+	ACTION_WIZARDEYE = 71,
+	ACTION_SMASH = 74,
+	ACTION_FIREGUN = 75,
+	ACTION_BLOCK = 76,
+};
+
+// PCMount (d6pc.h)
 struct dl_mount_t
 {
-	int16_t id;
-	int8_t count;
-	int8_t bUnk2;
-	int8_t isMounted;
-	int8_t unk4;
-	int16_t entId;
-	int16_t entId2;
-	int unk6;
-	int unk7;
+	union { int16_t owner; int16_t id; };
+	union { int8_t capacity; int8_t count; };
+	uint8_t queued;
+	uint8_t steering;
+	uint8_t pad005;
+	int16_t seats[6];
 };
-static_assert(sizeof(dl_mount_t) == 0x12); // 18
+static_assert(sizeof(dl_mount_t) == 0x12);
+static_assert(offsetof(dl_mount_t, seats) == 6);
 
+// Legacy SDK helper. Keep separate from NPCRec and live script buffers.
 struct dl_npc_code_t
 {
 	int size;
 	int unk2;
 };
 
+enum ENpcFlags : uint32_t
+{
+	NPCF_GREETENEMY = 0x01,
+	NPCF_NOSTOP = 0x02,
+	NPCF_INVULNERABLE = 0x04,
+	NPCF_NOSELECT = 0x08,
+};
+
+enum ENpcAction : int16_t
+{
+	ACT_ATTACK = 0,
+	ACT_EXIT = 1,
+	ACT_USE = 2,
+	ACT_STEAL = 3,
+	ACT_GIVEITEM = 4,
+	ACT_SELLITEM = 5,
+	ACT_BUYITEM = 6,
+	ACT_GIVEGOLD = 7,
+	ACT_REPLY = 8,
+	ACT_TALK = 9,
+	ACT_MSGRETURN = 10,
+	ACT_ALONE = 11,
+	ACT_INITTALK = 12,
+	ACT_DONETALK = 13,
+	ACT_DONETRADE = 14,
+	ACT_FREE4 = 15,
+	ACT_NUMOF = 16,
+};
+
+enum ENpcLocalAction : int16_t
+{
+	LOCACT_DELAY = 0,
+	LOCACT_GREET = 1,
+};
+
+// NPCRec is the table record. dl_npc_t holds the running script state.
+struct dl_npc_record_t
+{
+	char name[24];
+	int32_t gold;
+	int16_t inventoryRule;
+	int16_t npcInvSize;
+	int16_t sellPercent;
+	int16_t stealInventory;
+};
+static_assert(sizeof(dl_npc_record_t) == 0x24);
+
+struct dl_npc_action_t
+{
+	int16_t pc;
+	int16_t type;
+	int16_t codex;
+	int16_t value;
+	int16_t key;
+	char* str;
+};
+static_assert(sizeof(dl_npc_action_t) == 0xE);
+static_assert(offsetof(dl_npc_action_t, str) == 0xA);
+
+struct dl_npc_event_t
+{
+	int16_t pc;
+	int16_t type;
+	int16_t codex;
+	int32_t delay;
+	int32_t unk00A;
+	int32_t unk00E;
+};
+static_assert(sizeof(dl_npc_event_t) == 0x12);
+static_assert(offsetof(dl_npc_event_t, delay) == 6);
+
+// NPC (npc.h)
 struct dl_npc_t
 {
 	char name[24];
-	int32_t entity_id;
-	int32_t npc_mon_id;
-	int32_t behaviorFlags;
+	union { int32_t actor; int32_t entity_id; };
+	union { int32_t npcId; int32_t npc_mon_id; };
+	union { uint32_t flags; int32_t behaviorFlags; };	// ENpcFlags
 	int32_t gold;
-	uint8_t reserved_0x28[58];
-	int16_t db_primary_table_id;
-	int16_t db_secondary_table_id;
-	int16_t db_max_items;
-	uint8_t reserved_0x68[2];
-	int32_t* p_item_flags;
-	dl_item_t* p_items_old;
-	uint8_t reserved_0x72[16];
-	int16_t base_drop_percent;
-	int16_t extra_drop_percent;
-	void* p_code_buff;
-	void* p_string_buff;
-	void* p_rsp_buff;
-	int32_t field_0x92;
-	uint8_t reserved_0x96[10];
-	uint8_t pad1[200];
-	int32_t pad1_0x168;
-	int32_t pad1_0x16C;
-	int32_t pad1_0x170;
-	int32_t pad1_0x174;
-	uint8_t busyState;
-	uint8_t attackTarget;
-	uint8_t autoLootFlag;
-	uint8_t pad1_align_0x17B;
-	int16_t treasure_table_id_1;
-	int16_t treasure_table_id_2;
-	int16_t max_drop_items;
-	int16_t field_0x182;
-	int32_t* pSellPrice;
+	int16_t flag[32];
+	int32_t counters[8][8];	// [player][counter]
+	int32_t timers[4];	// milliseconds
+
+	union { int8_t npcState; uint8_t busyState; };
+	int8_t enemy;
+	uint8_t tradeFlag;
+	uint8_t unk17B;
+	union { int16_t inventoryRule; int16_t treasure_table_id_1; };
+	union { int16_t stealInventory; int16_t treasure_table_id_2; };
+	union { int16_t npcInvSize; int16_t stockLimit; int16_t max_drop_items; };
+	uint8_t pad182[2];
+	union { int32_t* pItemValues; int32_t* pSellPrice; };
 	dl_item_t* pItems;
-	int32_t pad3_0x18C;
-	int32_t pad3_0x190;
-	int32_t pad3_0x194;
-	int32_t pad3_0x198;
-	int16_t sell_price_multiplier;
-	int16_t drop_rate_bonus;
+	int16_t wanted[8];
+	union { int16_t pricePercent; int16_t sell_price_multiplier; };
+	int16_t sellPercent;
+
 	void* pCodeBuf;
 	void* pStringBuf;
-	void* pRspBuf;
-	int32_t pad3_0x1AC;
-	int32_t frametime;
-	uint8_t dialogueQueueFlags[8];
-	int32_t pad3_0x1BC;
-	int32_t pad3_0x1C0;
-	int32_t perPlayerState[8];
-	int32_t pad3_0x1E4;
-	int32_t pad3_0x1E8;
-	int32_t scaleNear;
-	int32_t scaleFar;
-	int32_t pad3_0x1F4;
-	int32_t pad3_0x1F8;
-	int32_t visitorCount;
-	int32_t pad3_0x200;
-	int32_t pad3_0x204;
-	int32_t pad3_0x208;
-	uint8_t pad3_0x20C[96];
-	int32_t pad3_0x26C;
-	uint8_t pad3_0x270[250];
-	int32_t equip_slot_1;
-	int32_t equip_slot_2;
-	int32_t equip_slot_3;
-	int32_t equip_slot_4;
-	int32_t equip_slot_5;
-	int32_t equip_slot_6;
-	int32_t equip_slot_7;
-	int32_t equip_slot_8;
-	uint8_t pad3_0x38A[2];
-	int32_t dialogueState;
-	uint8_t pad3_0x390[224];
-	int32_t pad3_0x470;
-	uint8_t pad3_0x474[340];
-	int32_t pad3_0x5C8;
-	uint8_t pad3_0x5CC[172];
-	int32_t pad3_0x678;
-	int32_t pad3_0x67C;
-};
-static_assert(sizeof(dl_npc_t) == 0x680); // 1664
+	char* pRspBuf;
+	int32_t linked;
+	union { int32_t aloneTime; int32_t frametime; };
+	uint8_t link[8];
+	int8_t leaving[8];
+	int8_t value[8];
+	int32_t timer[8];
 
+	int32_t encRange;
+	int32_t byeRange;
+	int32_t seconds;
+	int16_t faceYaw;
+	uint8_t pad1FA[2];
+	int32_t goodbyeCount;
+	int8_t goodbye[8];
+
+	int32_t lexiOpCount;
+	int32_t lexiOp[16];
+	uint16_t lexiOpPC[16];
+
+	int32_t trainOpCount;
+	int32_t trainOp[25];
+	uint16_t trainOpPC[25];
+	uint16_t trainOpLevel[25];
+	uint16_t trainOpPrice[25];
+
+	int16_t onact[16];	// indexed by ENpcAction
+
+	uint8_t pad38A[2];
+	int32_t storedCount;
+	dl_npc_action_t storedQueue[16];
+	int32_t actionCount;
+	dl_npc_action_t actionQueue[16];
+	int32_t localCount;
+	dl_npc_event_t localQueue[16];
+	int32_t unk678;
+	void* pBuffer;
+};
+static_assert(sizeof(dl_npc_t) == 0x680);
+static_assert(offsetof(dl_npc_t, flag) == 0x028);
+static_assert(offsetof(dl_npc_t, counters) == 0x068);
+static_assert(offsetof(dl_npc_t, timers) == 0x168);
+static_assert(offsetof(dl_npc_t, npcState) == 0x178);
+static_assert(offsetof(dl_npc_t, inventoryRule) == 0x17C);
+static_assert(offsetof(dl_npc_t, pItemValues) == 0x184);
+static_assert(offsetof(dl_npc_t, pItems) == 0x188);
+static_assert(offsetof(dl_npc_t, wanted) == 0x18C);
+static_assert(offsetof(dl_npc_t, pCodeBuf) == 0x1A0);
+static_assert(offsetof(dl_npc_t, link) == 0x1B4);
+static_assert(offsetof(dl_npc_t, timer) == 0x1CC);
+static_assert(offsetof(dl_npc_t, lexiOp) == 0x20C);
+static_assert(offsetof(dl_npc_t, lexiOpPC) == 0x24C);
+static_assert(offsetof(dl_npc_t, trainOp) == 0x270);
+static_assert(offsetof(dl_npc_t, trainOpPC) == 0x2D4);
+static_assert(offsetof(dl_npc_t, trainOpLevel) == 0x306);
+static_assert(offsetof(dl_npc_t, trainOpPrice) == 0x338);
+static_assert(offsetof(dl_npc_t, onact) == 0x36A);
+static_assert(offsetof(dl_npc_t, storedQueue) == 0x390);
+static_assert(offsetof(dl_npc_t, actionQueue) == 0x474);
+static_assert(offsetof(dl_npc_t, localQueue) == 0x558);
+static_assert(offsetof(dl_npc_t, pBuffer) == 0x67C);
+
+// combat3.c stores both a possession owner and a separate time limit.
 enum EStatusSlot : int
 {
-	ESS_PetrifyA = 0,		// case 1: ProPetrify, effect 157
-	ESS_FearA = 1,			// case 5: ProPetrify
-	ESS_Weakness = 2,		// RemoveStatusType case 6
-	ESS_PetrifyB = 3,		// case 4: ProPetrify, effect 157 (Stun)
-	ESS_Disease = 4,		// case 6: ProPetrify
-	ESS_Blindness = 5,		// sub_421860: ProPetrify
-	ESS_Poison = 6,			// case 7: ProPoison, effect 13 (CONFIRMED)
-	ESS_Paralyze = 7,		// RemoveStatusType case 4
-	ESS_FearB = 8,			// sub_421860: ProPetrify; sub_4667C0 effect 19
-	ESS_Stun = 9,			// case 8: ProPoison check
-	ESS_Slow = 10,			// RemoveStatusType case 9
-	ESS_CharmA = 11,		// Charm: stores charmer ID (attackerId+1)
-	ESS_InvisibilityA = 12,	// scaleX = 0
-	ESS_InvisibilityB = 13,	// case 0xB: ProPetrify (only if not active)
-	ESS_Unused = 14,		// unused
-	ESS_CharmB = 15,		// Charm: stores duration
+	AFFLICT_ASLEEP = 0,
+	AFFLICT_AFRAID = 1,
+	AFFLICT_SILENCED = 2,
+	AFFLICT_PARALYZED = 3,
+	AFFLICT_BLIND = 4,
+	AFFLICT_INSANE = 5,
+	AFFLICT_POISONED = 6,
+	AFFLICT_ILL = 7,
+	AFFLICT_CHARMED = 8,
+	AFFLICT_DISEASED = 9,
+	AFFLICT_CURSED = 10,
+	AFFLICT_POSSESSED = 11,
+	AFFLICT_FROZEN = 12,
+	AFFLICT_VINED = 13,
+	AFFLICT_KNOCKBACK = 14,
+	AFFLICT_POSSESSTIME = 15,
+	AFFLICT_NUMOF = 16,
 
-	ESS_Max
+	// Legacy SDK indices. Use AFFLICT_* for Steam semantics.
+	ESS_PetrifyA = 0,
+	ESS_FearA = 1,
+	ESS_Weakness = 2,
+	ESS_PetrifyB = 3,
+	ESS_Disease = 4,
+	ESS_Blindness = 5,
+	ESS_Poison = 6,
+	ESS_Paralyze = 7,
+	ESS_FearB = 8,
+	ESS_Stun = 9,
+	ESS_Slow = 10,
+	ESS_CharmA = 11,
+	ESS_InvisibilityA = 12,
+	ESS_InvisibilityB = 13,
+	ESS_Unused = 14,
+	ESS_CharmB = 15,
+	ESS_Max = AFFLICT_NUMOF
 };
 
+enum EPathExclusion : uint32_t
+{
+	PATHEXCL_LAND = 1,
+	PATHEXCL_WATER = 2,
+	PATHEXCL_GROUND = 4,
+	PATHEXCL_HEIGHT = 8,
+};
+
+// PathRequest (path.h)
+struct dl_path_request_t
+{
+	vector3 next;
+	float range;
+	vector3 lastDest;
+	float lastDestRadius;
+	vector3 dest;
+	float destRadius;
+	dl_object_t* pObstacle;
+	vector3 obstaclePosition;
+	int32_t timer;
+	int32_t waitTime;
+	int16_t destNav;
+	int16_t lastNav;
+	int16_t destTnav;
+	int16_t lastTnav;
+	int16_t linkNav;
+	int16_t waitNav;
+};
+static_assert(sizeof(dl_path_request_t) == 0x54);
+static_assert(offsetof(dl_path_request_t, dest) == 0x020);
+static_assert(offsetof(dl_path_request_t, pObstacle) == 0x030);
+static_assert(offsetof(dl_path_request_t, timer) == 0x040);
+static_assert(offsetof(dl_path_request_t, waitNav) == 0x052);
+
+// TimedStatus (monster.h)
+struct dl_timed_status_t
+{
+	int16_t code;
+	int16_t strength;
+	uint32_t duration;
+};
+static_assert(sizeof(dl_timed_status_t) == 0x8);
+
+// RadiusEffect (monster.h)
+struct dl_radius_effect_t
+{
+	int32_t remaining;
+	int32_t duration;
+	int32_t strength;
+	int32_t nextPulse;
+	float radius;
+	float growth;
+	vector3 offset;
+	uint32_t kind;
+};
+static_assert(sizeof(dl_radius_effect_t) == 0x28);
+
+// Monster (monster.h)
 struct dl_entity_t
 {
-	dl_monster_t* pMonster; // NOTE: Player doesn't have this field setted
+	dl_monster_t* pMonster;	// null for player actors
 	dl_object_t* pObject;
-
-	Bool16 isMonster;
+	int16_t active;
 	int16_t monsterTemplateId;
-	int16_t spawnFlags;
-	int16_t entityType;
+	int16_t terrainTag;
+	int16_t modelId;
+	uint32_t flags;	// dl_entity_flags
+	int16_t reaction;
+	uint8_t pad016[2];
+	float animSpeed;
+	float baseAnimSpeed;
 
-	unsigned int flags;
-
-	int16_t unk014_l;
-	int16_t unk014_r;
-	float scaleX;
-	float scaleY;
-
-	/* Entity position in the world. */
 	vector3 pos;
-	vector3 rot; // y - yaw, x/z does nothing
+	vector3 rot;
 	m3x3_t rotMat;
 
-	int unk05C;
-	float entityHeight;
-	int moveSpeedX;
-	int moveSpeedY;
-	int moveSpeedZ;
-	float entityOffset;
-	int moveSpeedAccum;
-	int corpseFadeDelay;
-	int corpseFadeDuration;
-	int16_t unk080;
-	int16_t unk082;
+	float turnSpeed;
+	float waterLevel;
+	vector3 velocity;
+	float height;
+	float floor;
+	int32_t sinkTimer;
+	int32_t removeTimer;
+
+	int16_t targetYaw;	// network heading
+	uint8_t pad082[2];
 	float moveSpeed;
-	float moveSpeedScaled;
-	int unk08C;
-	int unk090;
-	int unk094;
-	int unk098;
-	int unk09C;
-	float unk0A0;
-	float unk0A4;
-	float unk0A8;
-	float unk0AC;
-	int unk0B0;
-	int unk0B4;
-	int unk0B8;
-	int16_t unk0BC;
-	int16_t unk0BE;
-	int unk0C0;
-	int unk0C4;
-	int unk0C8;
-	int unk0CC;
-	int unk0D0;
-	int unk0D4;
-	int16_t unk0D8;
-	int16_t unk0DA;
-	int16_t unk0DC;
-	int16_t unk0DE;
-	int unk0E0;
-	vector3 unk0E4;
-	int unk0F0;
-	int unk0F4;
-	int unk0F8;
-	int unk0FC;
-	int unk100;
-	int unk104;
-	int unk108;
-	int unk10C;
-	int nearDist;
-	int unk114;
-	int hasTarget;
-	int attackTarget;
-	int unk120;
-	int unk124;
-	int unk128;
-	int16_t objId;
-	int16_t unk12E;
-	int unk130;
-	int16_t aiState1;
-	int16_t aiState2;
-	int16_t aiState3;
-	int16_t aiState4;
-	int lootMonId2;
-	int lootMonId;
-	int unk144;
-	int unk148;
-	int unk14C;
-	int unk150;
+	float movement;
+	float fallStart;
+
+	dl_path_request_t path;
+	vector3 goal;
+	vector3 targetPosition;
+	vector3 nextGoal;
+	int32_t blockedBy;
+	int32_t blockTimer;
+	int32_t distance;
+	int32_t faceTarget;
+	int32_t inCombat;
+	int32_t target;
+	int32_t selectedSpell;
+	int32_t selectedItem;
+	int32_t regrowItem;
+	int16_t radiusNext;
+	uint8_t pad12E[2];
+	float radiusDistance;
+
+	int16_t mode;	// EMonsterMode
+	int16_t nextMode;
+	int16_t action;	// EMonsterAction
+	int16_t nextAction;
+	int32_t timer;
+	int32_t nextTimer;
+
+	int32_t cooldownTime;	// shortcut bar cooldown, ms
+	int32_t cooldownTimer;
+	int32_t castTime;	// cast bar, ms
+	int32_t castTimer;
 	const char* szSpellName;
-	int unk158;
-	int unk15C;
-	int unk160;
-	int unk164;
-	int npc;
-	int unk16C;
-	int16_t npcMonId;
-	int16_t unk172;
+	int32_t castDelays;	// damage-induced cast extensions
+
+	int32_t approachTarget;
+	int32_t absorbDamage;
+	int32_t partAnimation;
+	int32_t baseAnimation;	// animation index, not the NPC id
+	uint32_t unk16C;
+
+	int16_t npcId;
+	uint8_t pad172[2];
 	dl_npc_t* pNpcMem;
-	int prevInv[11];
+
+	int16_t weapon[4];
+	int16_t ammunition[4];
+	int16_t shieldItem[2];
+	int16_t armorItem[12];
 	dl_item_t inventory[10];
-	dl_item_t inv_loot[6];
-	int postInv[36];
+	// armor slots, distinct from loot at +0x6BC
+	dl_item_t armorInventory[6];
 
-	int16_t iStatFromItem1;
-	int16_t iStatFromItem2;
-	int16_t iStatFromItem4;
-	int16_t iStatFromItem3;
-	int16_t iStatFromItem5;
-	int16_t iStatFromItem6;
+	dl_timed_status_t effects[16];
+	int16_t dodgeMod;
+	int16_t armorMod;
+	int16_t damageMod;
+	int16_t attractMod;
+	int16_t speedMod;
+	uint8_t pad52E[2];
+	uint32_t enchantFlags;	// EEnchantFlags
+	int16_t equipStats[4];
+	int16_t attackDelay;
+	int16_t influence;
 
-	int16_t unk540;
-	int16_t iStrength;
+	uint16_t attackFlags;	// EAttackFlags
+	int16_t ability[6];	// EStatType
+	int16_t resist[6];	// EResistType
 
-	int16_t iIntellect;
-	int16_t iDexterity;
-	int16_t iAgility;
-	int16_t iVitality;
-	int16_t iHonor;
-	int16_t iProMagic;
-
-	int16_t iProFire;
-	int16_t iProPetrify;
-	int16_t iProPoison;
-	int16_t iProIce;
-	int16_t iProGas;
-	int16_t Health_Cur;
-	int16_t Health_Max;
-	int16_t Mana_Cur;
-	int16_t Mana_Max;
-	int16_t unk560;
-	float unk564;
-	int16_t unk568;
+	uint16_t currentHP;
+	uint16_t maxHP;
+	uint16_t currentMana;
+	uint16_t maxMana;
+	uint8_t pad562[2];
+	float pendingManaTime;
+	int16_t fatigue;
 	int16_t attackRating;
 	int16_t parryRating;
+	int16_t armorRating;
 	int16_t shieldRating;
-	int16_t iDefense;
-	int16_t deathState;
-	int actionDelay;
-	int unk578;
-	int statusEffectDuration[EStatusSlot::ESS_Max]; // EStatusSlot
-	int nextPoisionDamageTime;
-	int nextSomethingDamageTime;
-	int unk5C4;
-	int unk5C8;
-	int unk5CC;
-	int xpReward;
+	int16_t status;	// EActorStatus
+	int32_t phaseTime;	// old SDK actionDelay at +0x574
+	int32_t phaseAdjustment;
+
+	// EStatusSlot, not all entries are durations
+	int32_t affliction[ESS_Max];
+	uint32_t afflictTimer;
+	uint32_t damageTimer;
+	int16_t mana[6];
+	int32_t xpReward;
+
 	vector3 velImpulse;
 	float velImpulseLen;
 	float unk5E4;
-	int unk5E8;
-	int unk5EC;
-	int16_t mountFlags;
-	int16_t riderId;
-	int16_t mountId;
-	unsigned __int8 unk5F6;
-	unsigned __int8 unk5F7;
-	unsigned __int8 unk5F8;
-	unsigned __int8 unk5F9;
-	int16_t unk5FA;
-	int16_t unk5FC;
-	int16_t unk5FE;
-	int unk600;
-	int unk604;
-	int unk608;
-	int unk60C;
-	int unk610;
-	int unk614;
-	vector3 unk618;
-	int unk624;
-	int unk628;
-	int unk62C;
-	int unk630;
-	int unk634;
-	int unk638;
-	int unk63C;
-	int unk640;
-	int unk644;
-	int unk648;
-	int unk64C;
-	int unk650;
-	int unk654;
-	int unk658;
-	int unk65C;
-	int unk660;
-	int unk664;
-	int unk668;
-	int unk66C;
-	vector3 targetPos;
-	int followState;
-	int unk680;
-	int attachSlotIndex;
-	int16_t unk688;
-	int16_t unk68A;
-	int unk68C;
-	int unk690;
-	int unk694;
-	int unk698;
-	int unk69C;
-	int16_t unk6A0_l;
-	int16_t unk6A0_h;
-	int16_t unk6A4_l;
-	int16_t unk6A4_h;
-	int unk6A8;
-	int unk6AC;
-	int someTime1;
-	int someTime2;
-	int lootCount;
-	int loot[10];
-};
-static_assert(sizeof(dl_entity_t) == 0x6E4); // 1764
+	uint16_t motion;	// EMotionFlags
+	uint8_t pad5EA[2];
+	float slopeSpeed;
 
+	int8_t participants;
+	uint8_t pad5F1;
+	int16_t mount;
+	int16_t mountSlot;
+	uint8_t form;
+	uint8_t fadeLevel;
+	int8_t fadeDir;
+	uint8_t fadeGoal;
+	int16_t fadeDelay;
+	int16_t fadeTimer;
+
+	int16_t baseAir;
+	int16_t baseMaxAir;
+	uint8_t pad602[2];
+	int32_t currentAir;
+	int32_t maxAir;
+	int32_t breathDelay;
+	int32_t breathElapsed;
+	float unk614;
+
+	vector3 offset;
+	int16_t woundCount;
+	uint8_t pad626[2];
+	int32_t holdTimer;
+	int32_t reactionDelay;
+	int32_t parryTimer;
+	int32_t reactionTimer;
+	int32_t runDelay;
+	int32_t jumpDelay;
+	int32_t motionTimer;
+
+	dl_radius_effect_t radiusEffect;
+	int32_t bodySprites;
+	vector3 anchor;	// legacy SDK targetPos
+	int16_t anchorPhase;
+	uint8_t pad67E[2];
+	int32_t anchorTimer;
+	int16_t waypoint;
+	int16_t fireSword;
+
+	int16_t comboState;
+	uint8_t pad68A[2];
+	int32_t comboDelay;
+	int32_t comboRecovery;
+	int32_t powerAttack;
+	int32_t powerAttackTimer;	// combo window, ms
+
+	int32_t textureTimer;
+	int16_t textureSlot;
+	int16_t textureVariant;
+	int16_t textureCount;
+	int16_t textures[5];
+
+	int32_t removeDelay;
+	int32_t actionDelay;
+	int32_t lootCount;
+	int32_t loot[10];
+};
+static_assert(offsetof(dl_entity_t, currentMana) == 0x55E);
+static_assert(offsetof(dl_entity_t, maxMana) == 0x560);
+static_assert(offsetof(dl_entity_t, currentHP) == 0x55A);
+static_assert(offsetof(dl_entity_t, maxHP) == 0x55C);
+static_assert(offsetof(dl_entity_t, armorInventory) == 0x384);
+static_assert(sizeof(dl_entity_t) == 0x6E4);
+static_assert(offsetof(dl_entity_t, active) == 0x008);
+static_assert(offsetof(dl_entity_t, reaction) == 0x014);
+static_assert(offsetof(dl_entity_t, pos) == 0x020);
+static_assert(offsetof(dl_entity_t, rotMat) == 0x038);
+static_assert(offsetof(dl_entity_t, turnSpeed) == 0x05C);
+static_assert(offsetof(dl_entity_t, waterLevel) == 0x060);
+static_assert(offsetof(dl_entity_t, velocity) == 0x064);
+static_assert(offsetof(dl_entity_t, height) == 0x070);
+static_assert(offsetof(dl_entity_t, targetYaw) == 0x080);
+static_assert(offsetof(dl_entity_t, fallStart) == 0x08C);
+static_assert(offsetof(dl_entity_t, path) == 0x090);
+static_assert(offsetof(dl_entity_t, goal) == 0x0E4);
+static_assert(offsetof(dl_entity_t, targetPosition) == 0x0F0);
+static_assert(offsetof(dl_entity_t, target) == 0x11C);
+static_assert(offsetof(dl_entity_t, mode) == 0x134);
+static_assert(offsetof(dl_entity_t, cooldownTime) == 0x144);
+static_assert(offsetof(dl_entity_t, szSpellName) == 0x154);
+static_assert(offsetof(dl_entity_t, npcId) == 0x170);
+static_assert(offsetof(dl_entity_t, pNpcMem) == 0x174);
+static_assert(offsetof(dl_entity_t, weapon) == 0x178);
+static_assert(offsetof(dl_entity_t, inventory) == 0x1A4);
+static_assert(offsetof(dl_entity_t, effects) == 0x4A4);
+static_assert(offsetof(dl_entity_t, dodgeMod) == 0x524);
+static_assert(offsetof(dl_entity_t, enchantFlags) == 0x530);
+static_assert(offsetof(dl_entity_t, attackFlags) == 0x540);
+static_assert(offsetof(dl_entity_t, ability) == 0x542);
+static_assert(offsetof(dl_entity_t, resist) == 0x54E);
+static_assert(offsetof(dl_entity_t, pendingManaTime) == 0x564);
+static_assert(offsetof(dl_entity_t, armorRating) == 0x56E);
+static_assert(offsetof(dl_entity_t, shieldRating) == 0x570);
+static_assert(offsetof(dl_entity_t, phaseTime) == 0x574);
+static_assert(offsetof(dl_entity_t, affliction) == 0x57C);
+static_assert(offsetof(dl_entity_t, afflictTimer) == 0x5BC);
+static_assert(offsetof(dl_entity_t, mana) == 0x5C4);
+static_assert(offsetof(dl_entity_t, xpReward) == 0x5D0);
+static_assert(offsetof(dl_entity_t, motion) == 0x5E8);
+static_assert(offsetof(dl_entity_t, participants) == 0x5F0);
+static_assert(offsetof(dl_entity_t, currentAir) == 0x604);
+static_assert(offsetof(dl_entity_t, offset) == 0x618);
+static_assert(offsetof(dl_entity_t, radiusEffect) == 0x644);
+static_assert(offsetof(dl_entity_t, anchor) == 0x670);
+static_assert(offsetof(dl_entity_t, comboState) == 0x688);
+static_assert(offsetof(dl_entity_t, textureTimer) == 0x69C);
+static_assert(offsetof(dl_entity_t, actionDelay) == 0x6B4);
+static_assert(offsetof(dl_entity_t, lootCount) == 0x6B8);
+static_assert(offsetof(dl_entity_t, loot) == 0x6BC);
+
+// Legacy SDK record. No confirmed Steam owner.
 struct struct_613
 {
-	int unk1;
-	int unk2;
-	int unk3;
-	int unk4;
-	int unk5;
-	int unk6;
-	int unk7;
-	int unk8;
-	int unk9;
-	int unk10;
-
-	int unk11;
-	int unk12;
-	int unk13;
-	int unk14;
-	int unk15;
-	int unk16;
-	int unk17;
-	int unk18;
-	int unk19;
-	int unk20;
-
-	int unk31;
-	int unk32;
-	int unk33;
-	int unk34;
-	int unk35;
-	int unk36;
-	int unk37;
-	int unk38;
-	int unk39;
-	int unk40;
-
-	int unk41;
-	int unk42;
-	int unk43;
-	int unk44;
+	uint8_t raw[0x88];
 };
 static_assert(sizeof(struct_613) == 0x88); // 136
 #pragma pack(pop)
