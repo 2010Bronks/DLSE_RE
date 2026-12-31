@@ -49,6 +49,10 @@ namespace
 
 	static_assert(DLords::World::DefinitionNumber(0x33323150u) == 123);
 	static_assert(DLords::World::DefinitionNumber(0x30413050u) == -1);
+	static_assert(GetSegmentTitleId(-1) == -1);
+	static_assert(GetSegmentTitleId(0) == 1700);
+	static_assert(GetSegmentTitleId(50) == 1750);
+	static_assert(GetSegmentTitleId(51) == -1);
 
 	using DLords::Files::ContainsEntry;
 	static_assert(ContainsEntry(32, { 8, 24 }));
@@ -63,6 +67,64 @@ namespace
 static_assert(ItemInfo::IsStockGap(18) && ItemInfo::IsStockGap(25));
 static_assert(!ItemInfo::IsStockGap(17) && !ItemInfo::IsStockGap(26));
 static_assert(ItemInfo::IsStockGap(59) && !ItemInfo::IsStockGap(955));
+static_assert(DLords::Config::DifficultyMultiplier(0) > 0.64999f &&
+	DLords::Config::DifficultyMultiplier(0) < 0.65001f);
+static_assert(DLords::Config::DifficultyMultiplier(1) == 1.0f);
+static_assert(DLords::Config::DifficultyMultiplier(2) == 2.0f);
+static_assert(DLords::Config::DifficultyMultiplier(3) == 3.0f);
+static_assert(DLords::Config::SpawnFrequency(0).delayMs == 120000);
+static_assert(DLords::Config::SpawnFrequency(1).distance == 0);
+static_assert(DLords::Config::SpawnFrequency(2).checkMs == -2000);
+
+static_assert(offsetof(DLords::Config::Slider, leftX) == 0x0000);
+static_assert(offsetof(DLords::Config::Slider, rightX) == 0x0004);
+static_assert(offsetof(DLords::Config::Slider, textY) == 0x0008);
+static_assert(offsetof(DLords::Config::Slider, textX) == 0x000C);
+static_assert(offsetof(DLords::Config::Slider, x) == 0x0010);
+static_assert(offsetof(DLords::Config::Slider, y) == 0x0014);
+static_assert(offsetof(DLords::Config::Slider, start) == 0x0018);
+static_assert(offsetof(DLords::Config::Slider, range) == 0x001C);
+static_assert(offsetof(DLords::Config::Slider, value) == 0x0020);
+static_assert(offsetof(DLords::Config::ConfigList, leftX) == 0x0000);
+static_assert(offsetof(DLords::Config::ConfigList, rightX) == 0x0004);
+static_assert(offsetof(DLords::Config::ConfigList, y) == 0x0008);
+static_assert(offsetof(DLords::Config::ConfigList, textX) == 0x000C);
+static_assert(offsetof(DLords::Config::ConfigList, selection) == 0x0010);
+static_assert(offsetof(DLords::Config::ConfigList, count) == 0x0014);
+static_assert(offsetof(DLords::Config::ConfigList, value) == 0x0018);
+static_assert(offsetof(DLords::Config::ConfigList, label) == 0x0038);
+static_assert(offsetof(DLords::Config::ConfigOptions, difficulty) == 0x0000);
+static_assert(offsetof(DLords::Config::ConfigOptions, spawnFreq) == 0x0004);
+static_assert(offsetof(DLords::Config::ConfigOptions, targetCone) == 0x0008);
+static_assert(offsetof(DLords::Config::ConfigOptions, toon) == 0x000C);
+static_assert(offsetof(DLords::Config::ConfigOptions, mouseSpeedX) == 0x0010);
+static_assert(offsetof(DLords::Config::ConfigOptions, mouseSpeedY) == 0x0014);
+static_assert(offsetof(DLords::Config::ConfigOptions, mouseFlipX) == 0x0018);
+static_assert(offsetof(DLords::Config::ConfigOptions, mouseFlipY) == 0x001C);
+static_assert(offsetof(DLords::Config::ConfigOptions, mouseLockY) == 0x0020);
+static_assert(offsetof(DLords::Config::ConfigOptions, cameraSmoothing) == 0x0024);
+static_assert(offsetof(DLords::Config::ConfigOptions, width) == 0x0028);
+static_assert(offsetof(DLords::Config::ConfigOptions, height) == 0x002C);
+static_assert(offsetof(DLords::Config::ConfigOptions, refreshRate) == 0x0030);
+static_assert(offsetof(DLords::Config::ConfigOptions, controlMode) == 0x0034);
+static_assert(offsetof(DLords::Config::ConfigOptions, blocking) == 0x0038);
+static_assert(offsetof(DLords::Config::ConfigOptions, gamma) == 0x003C);
+static_assert(offsetof(DLords::Config::ConfigOptions, shadows) == 0x0040);
+static_assert(offsetof(DLords::Config::ConfigOptions, autoWeapon) == 0x0044);
+static_assert(offsetof(DLords::Config::ConfigOptions, viewDist) == 0x0048);
+static_assert(offsetof(DLords::Config::ConfigOptions, treeGrassDetail) == 0x004C);
+static_assert(offsetof(DLords::Config::ConfigOptions, volume) == 0x0050);
+static_assert(offsetof(DLords::Config::KeyItem, label) == 0x0000);
+static_assert(offsetof(DLords::Config::KeyItem, key) == 0x0010);
+static_assert(offsetof(DLords::Config::KeyCommand, op) == 0x0000);
+static_assert(offsetof(DLords::Config::KeyCommand, label) == 0x0004);
+static_assert(offsetof(DLords::Config::KeyCommand, command) == 0x0008);
+static_assert(offsetof(DLords::Config::KeyCommand, key) == 0x0028);
+static_assert(offsetof(DLords::Config::KeyBinding, x) == 0x0000);
+static_assert(offsetof(DLords::Config::KeyBinding, y) == 0x0004);
+static_assert(offsetof(DLords::Config::KeyBinding, label) == 0x0008);
+static_assert(offsetof(DLords::Config::KeyBinding, active) == 0x0048);
+static_assert(offsetof(DLords::Config::KeyBinding, key) == 0x0050);
 
 static constexpr bool CheckModifierLevel()
 {

@@ -213,6 +213,9 @@
     <ClInclude Include="..\src\SDK\Game\Camera.hpp">
       <Filter>src\SDK\Game</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\SDK\Game\Config.hpp">
+      <Filter>src\SDK\Game</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\SDK\Game\Effects.hpp">
       <Filter>src\SDK\Game</Filter>
     </ClInclude>
