@@ -25,7 +25,7 @@ static HWND GetGameWindow()
 CSimpleUI gSimpleUI("DLords");
 
 using Before_BeginScene_t = void(*)();
-Before_BeginScene_t pfnBefore_BeginScene;
+static Before_BeginScene_t pfnBefore_BeginScene = nullptr;;
 static void Before_BeginScene()
 {
 	if (!pfnBefore_BeginScene)
@@ -35,7 +35,7 @@ static void Before_BeginScene()
 }
 
 using Card_RenderScene_t = void(*)();
-Card_RenderScene_t pfnCard_RenderScene;
+static Card_RenderScene_t pfnCard_RenderScene = nullptr;;
 static void Card_RenderScene()
 {
 	if (!pfnCard_RenderScene)
@@ -72,10 +72,105 @@ static LRESULT WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	return CallWindowProc(gPrevWndProc, hwnd, uMsg, wParam, lParam);
 }
 
+bool WorldToScreen(const vector3& pos, int& out_x, int& out_y, bool clamp)
+{
+	world_to_screen_t result;
+
+	const bool onScreen = WorldToScreen(pos, result, clamp);
+
+	out_x = static_cast<int>(result.x);
+	out_y = static_cast<int>(result.y);
+
+	return onScreen;
+}
+
+bool WorldToScreen(const vector3& pos, world_to_screen_t& out, bool clamp)
+{
+	out.x = 0.0f;
+	out.y = 0.0f;
+	out.depth = 0.0f;
+	out.onScreen = false;
+	out.behind = false;
+
+	if (!g_pViewMatrix || !g_pProjectionMatrix || !g_pGameRenderer)
+		return false;
+
+	const D3DMATRIX& view = *g_pViewMatrix;
+	const D3DMATRIX& proj = *g_pProjectionMatrix;
+
+	const float vx = pos.x * view.m[0][0] + pos.y * view.m[1][0] + pos.z * view.m[2][0] + view.m[3][0];
+	const float vy = pos.x * view.m[0][1] + pos.y * view.m[1][1] + pos.z * view.m[2][1] + view.m[3][1];
+	const float vz = pos.x * view.m[0][2] + pos.y * view.m[1][2] + pos.z * view.m[2][2] + view.m[3][2];
+	const float vw = pos.x * view.m[0][3] + pos.y * view.m[1][3] + pos.z * view.m[2][3] + view.m[3][3];
+
+	const float cx = vx * proj.m[0][0] + vy * proj.m[1][0] + vz * proj.m[2][0] + vw * proj.m[3][0];
+	const float cy = vx * proj.m[0][1] + vy * proj.m[1][1] + vz * proj.m[2][1] + vw * proj.m[3][1];
+	const float cw = vx * proj.m[0][3] + vy * proj.m[1][3] + vz * proj.m[2][3] + vw * proj.m[3][3];
+
+	if (cw <= 0.00001f)
+	{
+		out.behind = true;
+		return false;
+	}
+
+	const int iWidth = g_pGameRenderer->sCurDisplayMode.iWidth;
+	const int iHeight = g_pGameRenderer->sCurDisplayMode.iHeight;
+
+	if (iWidth <= 0 || iHeight <= 0)
+		return false;
+
+	const float invW = 1.0f / cw;
+
+	float x = (float)iWidth * (cx * invW * 0.5f + 0.5f);
+	float y = (float)iHeight * (0.5f - cy * invW * 0.5f);
+
+	bool onScreen = true;
+
+	const float maxX = (float)(iWidth - 1);
+	const float maxY = (float)(iHeight - 1);
+
+	if (x < 0.0f)
+	{
+		onScreen = false;
+
+		if (clamp)
+			x = 0.0f;
+	}
+	else if (x > maxX)
+	{
+		onScreen = false;
+
+		if (clamp)
+			x = maxX;
+	}
+
+	if (y < 0.0f)
+	{
+		onScreen = false;
+
+		if (clamp)
+			y = 0.0f;
+	}
+	else if (y > maxY)
+	{
+		onScreen = false;
+
+		if (clamp)
+			y = maxY;
+	}
+
+	out.x = x;
+	out.y = y;
+	out.depth = cw;
+	out.onScreen = onScreen;
+	out.behind = false;
+
+	return onScreen;
+}
+
 static void Init(HookChain_Init::ICallback* chain, CHookChainArgs_Init& args)
 {
 	CREATE_GES("B9 ? ? ? ? E8 ? ? ? ? 85 C0 75 ? B9", g_pGameRenderer, 1);
-	//CREATE_GES("89 3D ? ? ? ? E8 ? ? ? ? 83 C4 ? 80 3D", g_pGameHWND, 2);
 	CREATE_GES("8B 0D ?? ?? ?? ?? 51 68 ?? ?? ?? ?? 68", g_pGameHWND, 2);
 	CREATE_GES("89 1D ?? ?? ?? ?? 89 1D ?? ?? ?? ?? C7 05 ?? ?? ?? ?? ?? ?? ?? ?? C7 05 ?? ?? ?? ?? ?? ?? ?? ?? 89 3D", g_pGameRendererStates, 2);
 	CREATE_GES("68 ?? ?? ?? ?? 68 ?? ?? ?? ?? 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B 44 24 7C", g_pProjectionMatrix, 1);
@@ -97,8 +192,6 @@ static void Init(HookChain_Init::ICallback* chain, CHookChainArgs_Init& args)
 
 	chain->callNext(args);
 }
-
-static constexpr auto i = 1920 >> 1;
 
 static void Done(HookChain_Done::ICallback* chain, CHookChainArgs_Done& args)
 {

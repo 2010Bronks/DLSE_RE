@@ -2,7 +2,9 @@
 
 #include <stdint.h>
 
-#include "Granny/grannyformat.hpp"
+#include "granny2_sdk.hpp"
+#include "Deep6_sdk.hpp"
+#include "AIL.hpp"
 
 #include "Game/Interface.hpp"
 #include "Game/Math.hpp"
@@ -19,6 +21,7 @@
 #include "Game/Script.hpp"
 #include "Game/SceneTable.hpp"
 #include "Game/Config.hpp"
+#include "Game/Prop.hpp"
 
 enum ELangToken : char
 {

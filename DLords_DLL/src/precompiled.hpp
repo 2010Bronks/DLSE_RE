@@ -54,6 +54,7 @@ using namespace std::chrono_literals;
 #include "Data/Magic.hpp"
 #include "Data/Effects.hpp"
 #include "Data/WorldTime.hpp"
+#include "Data/Props.hpp"
 
 #include "Events/Events.hpp"
 

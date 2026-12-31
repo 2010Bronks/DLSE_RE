@@ -299,31 +299,6 @@ using dl_object_ext_t = dl_object_unk_t;
 static_assert(sizeof(dl_object_ext_t) == 0xA8);
 static_assert(offsetof(dl_object_ext_t, contents) == 8);
 
-// PropRec (events.h)
-struct dl_prop_t
-{
-	char name[22];
-	int16_t objectType;
-	int16_t alternateType;
-	int16_t state;
-	int32_t model;
-	uint32_t flags;
-	float radius;
-	float height;
-	float weight;
-	int16_t replacement;
-	int16_t effect;
-	int16_t soundId;
-	int16_t unk036;
-	int32_t soundRate;
-	int16_t emitter;
-	int16_t unk03E;
-};
-static_assert(sizeof(dl_prop_t) == 0x40);
-static_assert(offsetof(dl_prop_t, model) == 0x01C);
-static_assert(offsetof(dl_prop_t, radius) == 0x024);
-static_assert(offsetof(dl_prop_t, soundId) == 0x034);
-
 enum EObjectAttachmentFlags : uint16_t
 {
 	OBJATTACH_ACTIVE = 0x0001,

@@ -82,9 +82,6 @@
     <Filter Include="src\Hooks">
       <UniqueIdentifier>{831d031a-f87d-466d-9aab-89bd1469783c}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\SDK\Granny">
-      <UniqueIdentifier>{b0d998c8-21a0-43cb-8019-9ec354e3f266}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\SDK\Game">
       <UniqueIdentifier>{302cfc7d-e534-4f34-a38b-32f6d92833a4}</UniqueIdentifier>
     </Filter>
@@ -249,9 +246,6 @@
     <ClInclude Include="..\src\SDK\Game\Player.hpp">
       <Filter>src\SDK\Game</Filter>
     </ClInclude>
-    <ClInclude Include="..\src\SDK\Granny\grannyformat.hpp">
-      <Filter>src\SDK\Granny</Filter>
-    </ClInclude>
     <ClInclude Include="..\src\SDK\BaseModel.hpp">
       <Filter>src\SDK</Filter>
     </ClInclude>
@@ -295,6 +289,21 @@
       <Filter>src\Utils</Filter>
     </ClInclude>
     <ClInclude Include="..\src\SDK\Game\BSP.hpp">
+      <Filter>src\SDK\Game</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\SDK\granny2_sdk.hpp">
+      <Filter>src\SDK</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\SDK\Deep6_sdk.hpp">
+      <Filter>src\SDK</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\SDK\AIL.hpp">
+      <Filter>src\SDK</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\Data\Props.hpp">
+      <Filter>src\Data</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\SDK\Game\Prop.hpp">
       <Filter>src\SDK\Game</Filter>
     </ClInclude>
   </ItemGroup>
@@ -464,9 +473,6 @@
     <ClCompile Include="..\src\SDK\Game\Player.cpp">
       <Filter>src\SDK\Game</Filter>
     </ClCompile>
-    <ClCompile Include="..\src\SDK\Granny\grannyformat.cpp">
-      <Filter>src\SDK\Granny</Filter>
-    </ClCompile>
     <ClCompile Include="..\src\Utils\ChronoMeter\ChronoMeter.cpp">
       <Filter>src\Utils\Chronometer</Filter>
     </ClCompile>
@@ -490,6 +496,9 @@
     </ClCompile>
     <ClCompile Include="..\src\Features\Fixes\RendererOpts.cpp">
       <Filter>src\Features\Fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\Data\Props.cpp">
+      <Filter>src\Data</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

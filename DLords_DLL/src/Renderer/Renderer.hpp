@@ -4,6 +4,18 @@
 #include "SimpleUI/SimpleUI.hpp"
 #include "Drawing/Drawing.hpp"
 
+struct world_to_screen_t
+{
+	float x;
+	float y;
+	float depth;
+	bool onScreen;
+	bool behind;
+};
+
+extern bool WorldToScreen(const vector3& pos, world_to_screen_t& out, bool clamp = true);
+extern bool WorldToScreen(const vector3& pos, int& out_x, int& out_y, bool clamp = true);
+
 struct CGameRendererStates
 {
 private:

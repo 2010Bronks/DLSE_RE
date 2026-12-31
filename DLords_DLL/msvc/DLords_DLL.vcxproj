@@ -119,6 +119,7 @@
     <ClInclude Include="..\src\Data\Magic.hpp" />
     <ClInclude Include="..\src\Data\Objects.hpp" />
     <ClInclude Include="..\src\Data\Players.hpp" />
+    <ClInclude Include="..\src\Data\Props.hpp" />
     <ClInclude Include="..\src\Data\WorldTime.hpp" />
     <ClInclude Include="..\src\Events\Events.hpp" />
     <ClInclude Include="..\src\Events\Net\dak_events.hpp" />
@@ -139,7 +140,9 @@
     <ClInclude Include="..\src\Renderer\Renderer.hpp" />
     <ClInclude Include="..\src\Renderer\SimpleUI\SimpleUI.hpp" />
     <ClInclude Include="..\src\Renderer\SimpleUI\Widgets\Widgets.hpp" />
+    <ClInclude Include="..\src\SDK\AIL.hpp" />
     <ClInclude Include="..\src\SDK\BaseModel.hpp" />
+    <ClInclude Include="..\src\SDK\Deep6_sdk.hpp" />
     <ClInclude Include="..\src\SDK\dlords_sdk.hpp" />
     <ClInclude Include="..\src\SDK\Game\Binds.hpp" />
     <ClInclude Include="..\src\SDK\Game\BSP.hpp" />
@@ -148,6 +151,7 @@
     <ClInclude Include="..\src\SDK\Game\Effects.hpp" />
     <ClInclude Include="..\src\SDK\Game\Entity.hpp" />
     <ClInclude Include="..\src\SDK\Game\NetRecords.hpp" />
+    <ClInclude Include="..\src\SDK\Game\Prop.hpp" />
     <ClInclude Include="..\src\SDK\Game\SceneTable.hpp" />
     <ClInclude Include="..\src\SDK\Game\Script.hpp" />
     <ClInclude Include="..\src\SDK\Game\WorldRecords.hpp" />
@@ -156,7 +160,7 @@
     <ClInclude Include="..\src\SDK\Game\Math.hpp" />
     <ClInclude Include="..\src\SDK\Game\Net.hpp" />
     <ClInclude Include="..\src\SDK\Game\Player.hpp" />
-    <ClInclude Include="..\src\SDK\Granny\grannyformat.hpp" />
+    <ClInclude Include="..\src\SDK\granny2_sdk.hpp" />
     <ClInclude Include="..\src\Utils\ChronoMeter\ChronoMeter.hpp" />
     <ClInclude Include="..\src\Utils\Logger\Logger.hpp" />
     <ClInclude Include="..\src\Utils\Memory.hpp" />
@@ -184,6 +188,7 @@
     <ClCompile Include="..\src\Data\Magic.cpp" />
     <ClCompile Include="..\src\Data\Objects.cpp" />
     <ClCompile Include="..\src\Data\Players.cpp" />
+    <ClCompile Include="..\src\Data\Props.cpp" />
     <ClCompile Include="..\src\Data\WorldTime.cpp" />
     <ClCompile Include="..\src\dllmain.cpp" />
     <ClCompile Include="..\src\Events\Events.cpp" />
@@ -245,7 +250,6 @@
     <ClCompile Include="..\src\SDK\Game\Math.cpp" />
     <ClCompile Include="..\src\SDK\Game\Net.cpp" />
     <ClCompile Include="..\src\SDK\Game\Player.cpp" />
-    <ClCompile Include="..\src\SDK\Granny\grannyformat.cpp" />
     <ClCompile Include="..\src\Utils\ChronoMeter\ChronoMeter.cpp" />
     <ClCompile Include="..\src\Utils\Logger\Logger.cpp" />
     <ClCompile Include="..\src\Utils\Memory.cpp">
