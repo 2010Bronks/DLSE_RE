@@ -1,260 +1,274 @@
 #pragma once
+#include <cstddef>
+#include <stdint.h>
 
+// Explicit Steam message numbers. Missing IDs are reserved here.
 enum EPacketType
 {
-	D6sys_void,
-	D6sys_id,
-	D6sys_ploc,
-	D6sys_addpc,
-	D6sys_ackno,
-	D6sys_ppc,
-	D6sys_pall,
-	D6sys_delpc,
-	D6sys_dropitem,
-	D6sys_rqp,
-	D6sys_iswap,
-	D6sys_waitcon,
-	D6sys_pwait,
-	D6sys_nowait,
-	D6sys_newcon,
-	D6sys_reqcon,
-	D6sys_mdpack,
-	D6sys_pcpack,
-	D6sys_dstack,
-	D6sys_npcmsg,
-	D6sys_rlock,
-	D6sys_reply,
-	D6sys_npctalk,
-	D6sys_addkey,
-	D6sys_npcbye,
-	D6sys_npcadios,
-	D6sys_steal,
-	D6sys_stealack,
-	D6sys_defend,
-	D6sys_defendack,
-	D6sys_srqinit,
-	D6sys_srqdone,
-	D6sys_gterpack,
-	D6sys_gmonpack,
-	D6sys_combmsg,
-	D6sys_pentry,
-	D6sys_pexit,
-	D6sys_pman,
-	D6sys_tradinit,
-	D6sys_traditem,
-	D6sys_traddone,
-	D6sys_divinit,
-	D6sys_divdeli,
-	D6sys_giveitpc,
-	D6sys_divend,
-	D6sys_divpdone,
-	D6sys_divchoose,
-	D6sys_pcitem,
-	D6sys_pcinv,
-	D6sys_reqitemack,
-	D6sys_useitem,
-	D6sys_useack,
-	D6sys_spell,
-	D6sys_spellack,
-	D6sys_reqitem,
-	D6sys_delterro,
-	D6sys_fight,
-	D6sys_fightack,
-	D6sys_addparty,
-	D6sys_delparty,
-	D6sys_newitem,
-	D6sys_detachitem,
-	D6sys_monclear,
-	D6sys_newmons,
-	D6sys_awardexp,
-	D6sys_npcinv,
-	D6sys_mslattach,
-	D6sys_mslorigin,
-	D6sys_mslmove,
-	D6sys_newattach,
-	D6sys_objanim,
-	D6sys_monxlate,
-	D6sys_movent,
-	D6sys_hitsw,
-	D6sys_hitswack,
-	D6sys_xpolys,
-	D6sys_gentpack,
-	D6sys_textmsg,
-	D6sys_switchpack,
-	D6sys_sfx,
-	D6sys_efx,
-	D6sys_inspect,
-	D6sys_inspectack,
-	D6sys_mount,
-	D6sys_mountack,
-	D6sys_domount,
-	D6sys_pcaop,
-	D6sys_pushpack,
-	D6sys_srqparty,
-	D6sys_segload,
-	D6sys_talent,
-	D6sys_zeroinvitem,
-	D6sys_review,
-	D6sys_pcupdate,
-	D6sys_hpmax,
-	D6sys_addoext,
-	D6sys_deloext,
-	D6sys_goxtpack,
-	D6sys_pctalk,
-	D6sys_latchprop,
-	D6sys_latchpropack,
-	D6sys_pclatch,
-	D6sys_objtwid,
-	D6sys_monfade,
-	D6sys_pcorders,
-	D6sys_giveitem,
-	D6sys_giveack,
-	D6sys_pcgold,
-	D6sys_mountpack,
-	D6sys_takeitpc,
-	D6sys_invcharges,
-	D6sys_eqitem,
-	D6sys_orderops,
-	D6sys_polymorph,
-	D6sys_gameinfo,
-	D6sys_npcmdr,
-	D6sys_npckillmsgq,
-	D6sys_npcregs,
-	D6sys_chatmsg,
-	D6sys_polymons,
-	D6sys_i2item,
-	D6sys_swapweap,
-	D6sys_damitem,
-	D6sys_startgame,
-	D6sys_pkills,
-	D6sys_player_ready,
-	D6sys_all_players_r,
-	D6sys_monster_diff,
-	D6sys_enc_freq,
-	D6sys_leave_pregame,
-	D6sys_pregame_msg,
-	D6sys_reqallgameopt,
-	D6sys_pcgamereg,
-	D6sys_pcqflag,
-	D6sys_torchlight,
-	D6sys_affli,
-	D6sys_vbite,
-	D6sys_hide,
-	D6sys_specop,
-	D6sys_disarmtrap,
-	D6sys_disarmtrapack,
-	D6sys_pcstat,
-	D6sys_monvanrem,
-	D6sys_reqswapweap,
-	D6sys_requiver,
-	D6sys_equipquiver,
-	D6sys_npctrade,
-	D6sys_npcbuysell,
-	D6sys_npcbuyack,
-	D6sys_smash,
-	D6sys_smashack,
-	D6sys_newprop,
-	D6sys_fountain,
-	D6sys_fountainack,
-	D6sys_polycet,
-	D6sys_chestspell,
-	D6sys_chestspellack,
-	D6sys_monswapweap,
-	D6sys_chestuse,
-	D6sys_chestuseack,
-	D6sys_spiriteye,
-	D6sys_newmissile,
-	D6sys_block,
-	D6sys_blockack,
-	D6sys_firegun,
-	D6sys_firegunack,
-	D6sys_npcinittalk,
-	D6sys_npcdonetalk,
-	D6sys_npctalkmode,
-	D6sys_setpcmode,
-	D6sys_npctrain,
-	D6sys_npcbuytrain,
-	D6sys_npcbuytrainac,
-	D6sys_npcdonetrade,
-	D6sys_loadnpcinv,
-	D6sys_netchat,
-	D6sys_animpack,
-	D6sys_endpartanim,
-	D6sys_endpartloopan,
-	D6sys_actionanim,
-	D6sys_baseanim,
-	D6sys_propanim,
-	D6sys_boneemitstart,
-	D6sys_boneemitend,
-	D6sys_mononfire,
-	D6sys_blockend,
-	D6sys_ladder,
-	D6sys_ladderack,
-	D6sys_swtrailstart,
-	D6sys_swtrailend,
-	D6sys_firesword,
-	D6sys_npclexiop,
-	D6sys_questlog,
-	xxxxx_maptag,
-	xxxxx_terrmapblock,
-	xxxxx_terrmapbdone,
-	D6sys_tmbmonpack,
-	xxxxx_tmbobjpack,
-	D6sys_srqterrmap,
-	D6sys_rideobj,
-	D6sys_monequip,
-	D6sys_hitmsg,
-	D6sys_falldam,
-	D6sys_blastpc,
-	D6sys_objstream,
-	D6sys_npcflags,
-	D6sys_gamestatus,
-	D6sys_heraldry,
-	xxxxx_tmbparty,
-	D6sys_moonbr,
-	D6sys_moonbrack,
-	D6sys_mbteleport,
-	D6sys_moonbrlock,
-	D6sys_deprune,
-	D6sys_mononice,
-	D6sys_camp,
-	D6sys_camplock,
-	D6sys_pcclass,
-	D6sys_mongobjflags,
-	D6sys_revivepc,
-	D6sys_reviveack,
-	D6sys_saveinfo,
-	D6sys_reqpc,
-	xxxxx_mploadpos,
-	D6sys_mploadposack,
-	D6sys_pcfull,
-	D6sys_pcfullack,
-	D6sys_npckillspeech,
-	D6sys_npccountflag,
-	D6sys_relicboon,
-	D6sys_tmbend,
-	D6sys_tmblock,
-	D6sys_tmback,
-	D6sys_multiops,
-	D6sys_itemup,
-	D6sys_statmsg,
-	D6sys_powerattack,
-	D6sys_reqloot,
-	D6sys_reqlootack,
-	D6sys_lootstatus,
-	D6sys_pcmoney,
-	D6sys_target,
-	D6sys_pcattr,
-	D6sys_monremake,
-	D6sys_vulnerable,
-	D6sys_moventpack,
-	D6sys_maptag,
-	D6sys_terrmapblock,
-	D6sys_terrmapbdone,
-	D6sys_tmbobjpack,
-	D6sys_tmbparty,
-	D6sys_mploadpos,
+	D6sys_msgzero = 0,
+	D6sys_void = D6sys_msgzero,	// legacy SDK alias
+	D6sys_id = 1,
+	D6sys_ploc = 2,
+	D6sys_addpc = 3,
+	D6sys_ackno = 4,
+	D6sys_ppc = 5,
+	D6sys_pall = 6,
+	D6sys_delpc = 7,
+	D6sys_dropitem = 8,
+	D6sys_rqp = 9,
+	D6sys_iswap = 10,
+	D6sys_waitcon = 11,
+	D6sys_pwait = 12,
+	D6sys_nowait = 13,
+	D6sys_newcon = 14,
+	D6sys_reqcon = 15,
+	D6sys_mdpack = 16,
+	D6sys_pcpack = 17,
+	D6sys_dstack = 18,
+	D6sys_npcmsg = 19,
+	D6sys_rlock = 20,
+	D6sys_reply = 21,
+	D6sys_npctalk = 22,
+	D6sys_addkey = 23,
+	D6sys_npcbye = 24,
+	D6sys_npcadios = 25,
+	D6sys_steal = 26,
+	D6sys_stealack = 27,
+	D6sys_defend = 28,
+	D6sys_defendack = 29,
+	D6sys_srqinit = 30,
+	D6sys_srqdone = 31,
+	D6sys_gterpack = 32,
+	D6sys_gmonpack = 33,
+	D6sys_combmsg = 34,
+	D6sys_pentry = 35,
+	D6sys_pexit = 36,
+	D6sys_pman = 37,
+	D6sys_tradinit = 38,
+	D6sys_traditem = 39,
+	D6sys_traddone = 40,
+	D6sys_divinit = 41,
+	D6sys_divdeli = 42,
+	D6sys_giveitpc = 43,
+	D6sys_divend = 44,
+	D6sys_divpdone = 45,
+	D6sys_divchoose = 46,
+	D6sys_pcitem = 47,
+	D6sys_pcinv = 48,
+	D6sys_reqitemack = 49,
+	D6sys_useitem = 50,
+	D6sys_useack = 51,
+	D6sys_spell = 52,
+	D6sys_spellack = 53,
+	D6sys_reqitem = 54,
+	D6sys_delterro = 55,
+	D6sys_fight = 56,
+	D6sys_fightack = 57,
+	D6sys_addparty = 58,
+	D6sys_delparty = 59,
+	D6sys_newitem = 60,
+	D6sys_detachitem = 61,
+	D6sys_monclear = 62,
+	D6sys_newmons = 63,
+	D6sys_awardexp = 64,
+	D6sys_npcinv = 65,
+	D6sys_mslattach = 66,
+	D6sys_mslorigin = 67,
+	D6sys_mslmove = 68,
+	D6sys_newattach = 69,
+	D6sys_objanim = 70,
+	D6sys_monxlate = 71,
+	D6sys_movent = 72,
+	D6sys_hitsw = 73,
+	D6sys_hitswack = 74,
+	D6sys_xpolys = 75,
+	D6sys_gentpack = 76,
+	D6sys_textmsg = 77,
+	D6sys_switchpack = 78,
+	D6sys_sfx = 79,
+	D6sys_efx = 80,
+	D6sys_inspect = 81,
+	D6sys_inspectack = 82,
+	D6sys_mount = 83,
+	D6sys_mountack = 84,
+	D6sys_domount = 85,
+	D6sys_pcaop = 86,
+	D6sys_pushpack = 87,
+	D6sys_srqparty = 88,
+	D6sys_segload = 89,
+	D6sys_talent = 90,
+	D6sys_zeroinvitem = 91,
+	D6sys_review = 92,
+	D6sys_pcupdate = 93,
+	D6sys_hpmax = 94,
+	D6sys_addoext = 95,
+	D6sys_deloext = 96,
+	D6sys_goxtpack = 97,
+	D6sys_pctalk = 98,
+	D6sys_latchprop = 99,
+	D6sys_latchpropack = 100,
+	D6sys_pclatch = 101,
+	D6sys_objtwid = 102,
+	D6sys_monfade = 103,
+	D6sys_pcorders = 104,
+	D6sys_giveitem = 105,
+	D6sys_giveack = 106,
+	D6sys_pcgold = 107,
+	D6sys_mountpack = 108,
+	D6sys_takeitpc = 109,
+	D6sys_invcharges = 110,
+	D6sys_eqitem = 111,
+	D6sys_orderops = 112,
+	D6sys_polymorph = 113,
+	D6sys_gameinfo = 114,
+	D6sys_npcmdr = 115,
+	D6sys_npckillmsgq = 116,
+	D6sys_npcregs = 117,
+	D6sys_chatmsg = 118,
+	D6sys_polymons = 119,
+	D6sys_i2item = 120,
+	D6sys_swapweap = 121,
+	D6sys_damitem = 122,
+	D6sys_startgame = 123,
+	D6sys_pkills = 124,
+	D6sys_player_ready = 125,
+	D6sys_all_players_ready = 126,
+	D6sys_all_players_r = D6sys_all_players_ready,	// legacy SDK alias
+	D6sys_monster_diff = 127,
+	D6sys_enc_freq = 128,
+	D6sys_leave_pregame = 129,
+	D6sys_pregame_msg = 130,
+	D6sys_reqallgameopt = 131,
+	D6sys_pcgamereg = 132,
+	D6sys_pcqflag = 133,
+	D6sys_torchlight = 134,
+	D6sys_affli = 135,
+	D6sys_vbite = 136,
+	D6sys_hide = 137,
+	D6sys_specop = 138,
+	D6sys_disarmtrap = 139,
+	D6sys_disarmtrapack = 140,
+	D6sys_pcstat = 141,
+	D6sys_monvanrem = 142,
+	D6sys_reqswapweap = 143,
+	D6sys_requiver = 144,
+	D6sys_equipquiver = 145,
+	D6sys_npctrade = 146,
+	D6sys_npcbuysell = 147,
+	D6sys_npcbuyack = 148,
+	D6sys_smash = 149,
+	D6sys_smashack = 150,
+	D6sys_newprop = 151,
+	D6sys_fountain = 152,
+	D6sys_fountainack = 153,
+	D6sys_polycet = 154,
+	D6sys_chestspell = 155,
+	D6sys_chestspellack = 156,
+	D6sys_monswapweap = 157,
+	D6sys_chestuse = 158,
+	D6sys_chestuseack = 159,
+	D6sys_spiriteye = 160,
+	D6sys_newmissile = 161,
+	D6sys_block = 162,
+	D6sys_blockack = 163,
+	D6sys_firegun = 164,
+	D6sys_firegunack = 165,
+	D6sys_npcinittalk = 166,
+	D6sys_npcdonetalk = 167,
+	D6sys_npctalkmode = 168,
+	D6sys_setpcmode = 169,
+	D6sys_npctrain = 170,
+	D6sys_npcbuytrain = 171,
+	D6sys_npcbuytrainac = 172,
+	D6sys_npcdonetrade = 173,
+	D6sys_loadnpcinv = 174,
+	D6sys_netchat = 175,
+	D6sys_animpack = 176,
+	D6sys_endpartanim = 177,
+	D6sys_endpartloopan = 178,
+	D6sys_actionanim = 179,
+	D6sys_baseanim = 180,
+	D6sys_propanim = 181,
+	D6sys_boneemitstart = 182,
+	D6sys_boneemitend = 183,
+	D6sys_mononfire = 184,
+	D6sys_blockend = 185,
+	D6sys_ladder = 186,
+	D6sys_ladderack = 187,
+	D6sys_swtrailstart = 188,
+	D6sys_swtrailend = 189,
+	D6sys_firesword = 190,
+	D6sys_npclexiop = 191,
+	D6sys_questlog = 192,
+	D6sys_reserved193 = 193,
+	xxxxx_maptag = D6sys_reserved193,	// legacy SDK alias
+	D6sys_reserved194 = 194,
+	xxxxx_terrmapblock = D6sys_reserved194,	// legacy SDK alias
+	D6sys_reserved195 = 195,
+	xxxxx_terrmapbdone = D6sys_reserved195,	// legacy SDK alias
+	D6sys_tmbmonpack = 196,
+	D6sys_reserved197 = 197,
+	xxxxx_tmbobjpack = D6sys_reserved197,	// legacy SDK alias
+	D6sys_srqterrmap = 198,
+	D6sys_rideobj = 199,
+	D6sys_monequip = 200,
+	D6sys_hitmsg = 201,
+	D6sys_falldam = 202,
+	D6sys_blastpc = 203,
+	D6sys_objstream = 204,
+	D6sys_npcflags = 205,
+	D6sys_gamestatus = 206,
+	D6sys_heraldry = 207,
+	D6sys_reserved208 = 208,
+	xxxxx_tmbparty = D6sys_reserved208,	// legacy SDK alias
+	D6sys_moonbr = 209,
+	D6sys_moonbrack = 210,
+	D6sys_mbteleport = 211,
+	D6sys_moonbrlock = 212,
+	D6sys_deprune = 213,
+	D6sys_mononice = 214,
+	D6sys_camp = 215,
+	D6sys_camplock = 216,
+	D6sys_pcclass = 217,
+	D6sys_mongobjflags = 218,
+	D6sys_revivepc = 219,
+	D6sys_reviveack = 220,
+	D6sys_saveinfo = 221,
+	D6sys_reqpc = 222,
+	D6sys_reserved223 = 223,
+	xxxxx_mploadpos = D6sys_reserved223,	// legacy SDK alias
+	D6sys_mploadposack = 224,
+	D6sys_pcfull = 225,
+	D6sys_pcfullack = 226,
+	D6sys_npckillspeech = 227,
+	D6sys_npccountflag = 228,
+	D6sys_relicboon = 229,
+	D6sys_tmbend = 230,
+	D6sys_tmblock = 231,
+	D6sys_tmback = 232,
+	D6sys_multiops = 233,
+	D6sys_itemup = 234,
+	D6sys_statmsg = 235,
+	D6sys_powerattack = 236,
+	D6sys_reqloot = 237,
+	D6sys_reqlootack = 238,
+	D6sys_lootstatus = 239,
+	D6sys_pcmoney = 240,
+	D6sys_target = 241,
+	D6sys_pcattr = 242,
+	D6sys_monremake = 243,
+	D6sys_vulnerable = 244,
+	D6sys_moventpack = 245,
+	D6sys_maptag = 246,
+	D6sys_terrmapblock = 247,
+	D6sys_terrmapbdone = 248,
+	D6sys_tmbobjpack = 249,
+	D6sys_tmbparty = 250,
+	D6sys_mploadpos = 251,
 };
+static_assert(D6sys_all_players_ready == 126);
+static_assert(D6sys_mploadpos == 251);
+
 
 static const std::string PacketNumToStr(EPacketType num)
 {
@@ -262,7 +276,7 @@ static const std::string PacketNumToStr(EPacketType num)
 
 	switch (num)
 	{
-		PACKET_NUM_CASE(D6sys_void);
+		PACKET_NUM_CASE(D6sys_msgzero);
 		PACKET_NUM_CASE(D6sys_id);
 		PACKET_NUM_CASE(D6sys_ploc);
 		PACKET_NUM_CASE(D6sys_addpc);
@@ -388,7 +402,7 @@ static const std::string PacketNumToStr(EPacketType num)
 		PACKET_NUM_CASE(D6sys_startgame);
 		PACKET_NUM_CASE(D6sys_pkills);
 		PACKET_NUM_CASE(D6sys_player_ready);
-		PACKET_NUM_CASE(D6sys_all_players_r);
+		PACKET_NUM_CASE(D6sys_all_players_ready);
 		PACKET_NUM_CASE(D6sys_monster_diff);
 		PACKET_NUM_CASE(D6sys_enc_freq);
 		PACKET_NUM_CASE(D6sys_leave_pregame);
@@ -455,11 +469,11 @@ static const std::string PacketNumToStr(EPacketType num)
 		PACKET_NUM_CASE(D6sys_firesword);
 		PACKET_NUM_CASE(D6sys_npclexiop);
 		PACKET_NUM_CASE(D6sys_questlog);
-		PACKET_NUM_CASE(xxxxx_maptag);
-		PACKET_NUM_CASE(xxxxx_terrmapblock);
-		PACKET_NUM_CASE(xxxxx_terrmapbdone);
+		PACKET_NUM_CASE(D6sys_reserved193);
+		PACKET_NUM_CASE(D6sys_reserved194);
+		PACKET_NUM_CASE(D6sys_reserved195);
 		PACKET_NUM_CASE(D6sys_tmbmonpack);
-		PACKET_NUM_CASE(xxxxx_tmbobjpack);
+		PACKET_NUM_CASE(D6sys_reserved197);
 		PACKET_NUM_CASE(D6sys_srqterrmap);
 		PACKET_NUM_CASE(D6sys_rideobj);
 		PACKET_NUM_CASE(D6sys_monequip);
@@ -470,7 +484,7 @@ static const std::string PacketNumToStr(EPacketType num)
 		PACKET_NUM_CASE(D6sys_npcflags);
 		PACKET_NUM_CASE(D6sys_gamestatus);
 		PACKET_NUM_CASE(D6sys_heraldry);
-		PACKET_NUM_CASE(xxxxx_tmbparty);
+		PACKET_NUM_CASE(D6sys_reserved208);
 		PACKET_NUM_CASE(D6sys_moonbr);
 		PACKET_NUM_CASE(D6sys_moonbrack);
 		PACKET_NUM_CASE(D6sys_mbteleport);
@@ -485,7 +499,7 @@ static const std::string PacketNumToStr(EPacketType num)
 		PACKET_NUM_CASE(D6sys_reviveack);
 		PACKET_NUM_CASE(D6sys_saveinfo);
 		PACKET_NUM_CASE(D6sys_reqpc);
-		PACKET_NUM_CASE(xxxxx_mploadpos);
+		PACKET_NUM_CASE(D6sys_reserved223);
 		PACKET_NUM_CASE(D6sys_mploadposack);
 		PACKET_NUM_CASE(D6sys_pcfull);
 		PACKET_NUM_CASE(D6sys_pcfullack);
@@ -528,6 +542,7 @@ enum EIR_Type : int16_t
 	EIR_Green = 3,
 	EIR_Blue = 4,
 	EIR_Violet = 5,
+	EIR_Unrolled = 6,	// RollItemModifiers input grade
 };
 
 enum EIRMod_Common : int16_t
@@ -597,8 +612,8 @@ enum EIRMod_Violet : int16_t
 
 struct dl_item_rarity_t
 {
-	int16_t type;
-	int16_t mod;
+	union { int16_t type; int16_t grade; };
+	union { int16_t mod; int16_t gradeLevel; };
 
 	EIR_Type& GetType()
 	{
@@ -631,6 +646,9 @@ struct dl_item_rarity_t
 			// nothing more
 			break;
 		}
+		case EIR_Unrolled:
+			buf = "[Unrolled]";
+			break;
 		case EIR_Trash:
 		{
 			buf = "[Trash]";
@@ -841,30 +859,46 @@ struct rnd_t
 	int16_t to_itemIdx;
 };
 
+static_assert(sizeof(rnd_t) == 4);
+
+// D6TRLIST.DAT, treasure.c. Ten inclusive ranges follow the fixed name.
 struct trlist_t
 {
-	rnd_t rnd[15];
+	char name[20];
+	rnd_t rnd[10];
 };
-static_assert(sizeof(trlist_t) == 60);
+static_assert(sizeof(trlist_t) == 0x3C);
+static_assert(offsetof(trlist_t, rnd) == 0x14);
+
+struct dl_item_dice_t
+{
+	int32_t count;
+	int32_t sides;
+	int32_t bonus;
+};
+static_assert(sizeof(dl_item_dice_t) == 12);
 
 struct dl_trtable_params_t
 {
-	int16_t diceCount;
-	int16_t param2;
-	int16_t diceSides;
-	int16_t param4;
-	int16_t baseSum;
-	int16_t param6;
+	union
+	{
+		dl_item_dice_t dice;
+		int32_t choices[3];	// treasure list IDs
+	};
 	int16_t primaryThreshold;
-	int16_t secondaryThreshold;
+	int16_t secondaryThreshold;	// added to primaryThreshold
 };
+static_assert(sizeof(dl_trtable_params_t) == 16);
 
 enum EDropType : int16_t
 {
 	eDT_Invalid = 0,
-	eDT_RollDice1 = 1,
-	eDT_RollDice2 = 2,
+	eDT_Gold = 1,
+	eDT_Item = 2,
 	eDT_TrList = 3,
+	eDT_Experience = 4,
+	eDT_RollDice1 = eDT_Gold,
+	eDT_RollDice2 = eDT_Item,
 };
 
 static const std::string EDropType_Str(EDropType num)
@@ -874,8 +908,9 @@ static const std::string EDropType_Str(EDropType num)
 	switch (num)
 	{
 		PACKET_NUM_CASE(eDT_Invalid);
-		PACKET_NUM_CASE(eDT_RollDice1);
-		PACKET_NUM_CASE(eDT_RollDice2);
+		PACKET_NUM_CASE(eDT_Gold);
+		PACKET_NUM_CASE(eDT_Item);
+		PACKET_NUM_CASE(eDT_Experience);
 		PACKET_NUM_CASE(eDT_TrList);
 	default: return std::format("#{}", (int)num);
 	}
@@ -889,38 +924,122 @@ struct dl_trtable_entry_t
 	dl_trtable_params_t params;
 };
 
+static_assert(sizeof(dl_trtable_entry_t) == 20);
+static_assert(offsetof(dl_trtable_entry_t, params) == 4);
+
 struct dl_trtable_t
 {
 	dl_trtable_entry_t entries[10];
 };
 static_assert(sizeof(dl_trtable_t) == 200);
 
+enum ETrapState : int16_t
+{
+	TRAPSTATE_OFF = 0,
+	TRAPSTATE_SET = 1,
+	TRAPSTATE_FIXED = 2,
+};
+
+enum ETrapFlags : int32_t
+{
+	TRAPF_CHEST = 0x01,
+};
+
+// Live Trap (events.h), distinct from an item slot.
 struct dl_trap_t
 {
-	int id;
-	int unk1;
-	int type;
-	int16_t unk3;
-	int16_t trTableId;
-	int16_t unk5;
-	int16_t unk6;
-	int16_t unk7;
-	int16_t unk8[3];
-	int16_t unk9[4];
+	union { int32_t object; int32_t id; };
+	int32_t kinds;
+	union { int32_t kind; int32_t type; };
+	int16_t active;
+	union { int16_t treasure; int16_t trTableId; };
+	int16_t stateIndex;
+	int16_t attempts;
+	int8_t difficulty;
+	uint8_t noForce;
+	uint8_t result[6];
+	int8_t noTrapChance;
+	int8_t monsterChance;
+	int16_t monster;
+	int32_t flags;
 };
-static_assert(sizeof(dl_trap_t) == 36);
+static_assert(sizeof(dl_trap_t) == 0x24);
+static_assert(offsetof(dl_trap_t, treasure) == 0xE);
+static_assert(offsetof(dl_trap_t, result) == 0x16);
+static_assert(offsetof(dl_trap_t, flags) == 0x20);
 
+enum EItemSlotFlags : uint16_t
+{
+	INV_EQUIPPED = 0x01,
+	INV_CURSED = 0x02,
+	INV_IDENTIFIED = 0x04,
+	INV_ENCHANTED = 0x08,
+	INV_INVOKED = 0x10,
+	INV_BLACKFIRE = 0x20,
+	INV_STEALONLY = 0x40,
+	INV_KATAL = 0x80,
+	INV_DUPLICATE = 0x100,
+	INV_DISABLED = 0x400,	// pcinvent.c
+};
+
+enum EItemDefinitionFlags : uint32_t
+{
+	ITEM_QUEST = 0x0001,
+	ITEM_KNOWN = 0x0002,
+	ITEM_STACK = 0x0010,
+	ITEM_2NDHAND = 0x0020,
+	ITEM_2HANDED = 0x0040,
+	ITEM_RETURNS = 0x0080,
+	ITEM_ATTACH = 0x0200,
+	ITEM_ROLLCHARGES = 0x0400,
+	ITEM_NOSELL = 0x0800,
+	ITEM_NOSTEAL = 0x1000,
+	ITEM_NOENCHANT = 0x2000,
+	ITEM_FULLSUIT = 0x4000,
+	ITEM_WIDE = 0x8000,
+	ITEM_EMITTER = 0x10000,
+	ITEM_NOAMMO = 0x20000,
+	ITEM_NODROP = 0x40000,
+	ITEM_SKINNED = 0x80000,
+	ITEM_EXPLODES = 0x100000,
+	ITEM_NOTUNIQUE = 0x200000,
+	ITEM_NODAMAGE = 0x400000,
+	ITEM_REFLECT = 0x800000,
+	ITEM_NOPICKUP = 0x1000000,
+	ITEM_FEMALE_ONLY = 0x2000000,
+	ITEM_RANDOM_DROP = 0x4000000,
+};
+
+enum EItemSpecialAttack : int16_t
+{
+	SATK_NONE = 0,
+	SATK_SLEEP = 1,
+	SATK_STUN = 2,
+	SATK_KNOCKOUT = 3,
+	SATK_PARALYZE = 4,
+	SATK_FEAR = 5,
+	SATK_BLIND = 6,
+	SATK_POISON = 7,
+	SATK_DISEASE = 8,
+	SATK_FREEZE = 9,
+	SATK_CONFUSE = 10,
+	SATK_VINES = 11,
+	SATK_STONE = 12,
+	SATK_CRITICAL = 13,
+	SATK_BREAK = 14,
+	SATK_BLEED = 15,
+};
+
+// ItemSlot (item.h). The 16-bit inventory flags are independent of ItemRec.
 struct dl_item_t
 {
-	int16_t itemIdx;
-	int16_t flags;
-	int32_t durability;
-	int32_t count;
-	float unk1;
-
-	int32_t maxCooldown;
-	int32_t curCooldown;
-
+	union { int16_t itemIdx; int16_t id; };
+	uint16_t flags;
+	union { int32_t charges; int32_t durability; };
+	union { int32_t quantity; int32_t count; };
+	union { float recharge; float unk1; };
+	union { uint32_t cooldownTime; int32_t maxCooldown; };
+	union { int32_t cooldown; int32_t curCooldown; };
 	dl_item_rarity_t rarity;
 	EIM_Type mod_type[5];
 	int16_t mod_value[5];
@@ -928,8 +1047,8 @@ struct dl_item_t
 	// clear cool down
 	__forceinline void ClearCD()
 	{
-		if (maxCooldown > 0 && curCooldown > 0)
-			curCooldown = 0;
+		if (cooldownTime > 0 && cooldown > 0)
+			cooldown = 0;
 	}
 
 	std::vector<std::string> FormatMods()
@@ -949,6 +1068,16 @@ struct dl_item_t
 };
 static_assert(sizeof(dl_item_t) == 0x30); // 48
 
+static_assert(sizeof(dl_item_rarity_t) == 4);
+static_assert(offsetof(dl_item_t, charges) == 0x04);
+static_assert(offsetof(dl_item_t, recharge) == 0x0C);
+static_assert(offsetof(dl_item_t, cooldownTime) == 0x10);
+static_assert(offsetof(dl_item_t, cooldown) == 0x14);
+static_assert(offsetof(dl_item_t, rarity) == 0x18);
+static_assert(offsetof(dl_item_t, mod_type) == 0x1C);
+static_assert(offsetof(dl_item_t, mod_value) == 0x26);
+
+// Original SDK heuristics. Prefer EItemDefinitionFlags for individual bits.
 using EItemFlag = uint32_t; // EIF_
 #define EIF(a,b) static constexpr EItemFlag EIF ## _ ## a = b
 
@@ -981,12 +1110,13 @@ enum class EIF_Type : int16_t
 	// CRYSTAL OF LIFE: type[0] subtype[0]
 	// FLAMING SKULL: type[0] subtype[0]
 	// DISPEL SPIRIT BARRIER: type[0] subtype[0]
-	// unnamed, etc, idk
-	UnkCrystal = 0,
+	// Steam special-use items
+	Special = 0,
+	UnkCrystal = Special,
 
 	Attack = 1,
 
-	// 2 does not present for some point
+	CyberArm = 2,
 
 	Arrow = 3,
 	Armor = 4,
@@ -999,10 +1129,14 @@ enum class EIF_Type : int16_t
 	Rune = 11, // is not used in DL Steam Edition
 	CelestialMagic = 12,
 
+	Food = 13,
 	Gold = 14,
 	Letter = 15,
+	Light = 16,
 
 	Accessory = 17,
+	Cargo = 18,
+	Power = 19,
 
 	Kit = 20, // lockpicks, repair kits
 	NetherMagic = 21,
@@ -1016,7 +1150,12 @@ static const std::string EIF_Type_Str(EIF_Type num)
 
 	switch (num)
 	{
-		PACKET_NUM_CASE(UnkCrystal);
+		PACKET_NUM_CASE(Special);
+		PACKET_NUM_CASE(CyberArm);
+		PACKET_NUM_CASE(Food);
+		PACKET_NUM_CASE(Light);
+		PACKET_NUM_CASE(Cargo);
+		PACKET_NUM_CASE(Power);
 		PACKET_NUM_CASE(Attack);
 		PACKET_NUM_CASE(Arrow);
 		PACKET_NUM_CASE(Armor);
@@ -1487,67 +1626,75 @@ static const std::string EIF_ClassAbility_Str(EIF_ClassAbility num)
 }
 
 // Item::Something ida
+struct dl_weapon_effect_t
+{
+	int16_t kind;	// EItemSpecialAttack
+	int16_t chance;
+	int16_t magnitude;
+};
+static_assert(sizeof(dl_weapon_effect_t) == 6);
+
+// Packed ItemRec (item.h). Static definitions do not hold live slot flags.
 struct dl_item_info_t
 {
 	char name[32];
-	EIF_Type curType;
+	EIF_Type curType;	// item type, distinct from the legacy type alias at +0x28
 	int16_t subType;
-	int16_t unk3;
-	int16_t unk4;
-	int16_t type;
-	char unkType[2];
-	int16_t model_num;
-	int16_t unk6;
-	int16_t unk7;
-	int16_t unk8;
-	int32_t unk9;
+	int16_t style;
+	int16_t variant;
+	union { int16_t icon; int16_t type; };
+	int16_t alternateIcon;
+	union { int16_t model; int16_t model_num; };
+	int16_t overlay;
+	float weight;
+	int32_t useAction;
 	int16_t spellId;
-	int16_t durability;
+	union { int16_t quantity; int16_t durability; };	// initial charges
 	int32_t price;
-	int32_t unk14;
-	int16_t unk15;
-	int16_t unk16;
+	int32_t textMsg;
+	int16_t identification;
+	int16_t preserveEmpty;
 	int16_t skillType;
-	uint32_t flags;
-	int32_t unk18;
-	int32_t unk19;
-	int32_t unk20;
-	int32_t unk21;
-	int32_t duration;
-	int16_t magicStrikeType;
-	int16_t magicChargeType;
-	int16_t unk24;
-	int32_t count;
-	int16_t unk27;
-	int16_t unk28;
-	int16_t iArmor;
-	int16_t unk30;
-	int16_t unk31;
-	int16_t unk32;
-	int16_t unk33;
-	int16_t unk34;
-	int16_t unk35;
-	int16_t unk36;
-	int32_t dmg1;
-	int32_t dmg2;
-	int32_t dmg3;
-	char pad1[6];
-	int16_t statusEffectType;
-	int unk999;
-	char pad2[14];
-	char pad3[6];
-	int16_t iStatFromItem1;
-	int16_t iStatFromItem2;
-	int16_t iParry;
-	int16_t iStatFromItem4;
-	int16_t iStrike;
-	int16_t iStatFromItem6;
-	char pad4[10];
-	char pad5[12];
+	uint32_t flags;	// EItemDefinitionFlags
+	uint32_t range[3];
+	int32_t useTime;
+	union { int32_t cooldown; int32_t duration; };
+	union { int16_t effect; int16_t magicStrikeType; };
+	union { int16_t projectileType; int16_t magicChargeType; };
+	int16_t weaponClass;
+	union { int32_t maxQuantity; int32_t count; };
+	int32_t rateDivisor;
+	union { int16_t armor; int16_t iArmor; };
+	int16_t minSkill;
+	int16_t minStrength;
+	int16_t unk076;
+	int16_t ammunition;
+	int16_t missileItem;
+	int16_t penetration;
+	int16_t unk07E;
+	dl_item_dice_t damage;
+	int32_t attackKind;
+	dl_weapon_effect_t effects[4];
+	int16_t handOffset;
+	int16_t level;
+	union { int16_t armorBonus; int16_t iStatFromItem1; };
+	union { int16_t hitBonus; int16_t iStatFromItem2; };
+	union { int16_t parryBonus; int16_t iParry; };
+	union { int16_t damageBonus; int16_t iStatFromItem4; };
+	union { int16_t speedBonus; int16_t iStrike; };
+	union { int16_t influenceBonus; int16_t iStatFromItem6; };
+	uint8_t resist[6];
+	float regen;
+	int32_t unk0C2;
+	float rate;
+	uint16_t pickupEvent;
+	uint16_t specialFlags;
 	dl_item_rarity_t rarity;
 	EIM_Type mod_type[5];
 	int16_t mod_value[5];
-	int16_t pad6[3];
+	int16_t manaCost;
+	int16_t criticalBonus;
+	int16_t powerBonus;
 
 	EIF_Type& GetType()
 	{
@@ -1601,4 +1748,26 @@ struct dl_item_info_t
 	}
 };
 static_assert(sizeof(dl_item_info_t) == 0xEC); // 236
+static_assert(offsetof(dl_item_info_t, curType) == 0x20);
+static_assert(offsetof(dl_item_info_t, icon) == 0x28);
+static_assert(offsetof(dl_item_info_t, weight) == 0x30);
+static_assert(offsetof(dl_item_info_t, quantity) == 0x3A);
+static_assert(offsetof(dl_item_info_t, flags) == 0x4A);
+static_assert(offsetof(dl_item_info_t, range) == 0x4E);
+static_assert(offsetof(dl_item_info_t, cooldown) == 0x5E);
+static_assert(offsetof(dl_item_info_t, maxQuantity) == 0x68);
+static_assert(offsetof(dl_item_info_t, armor) == 0x70);
+static_assert(offsetof(dl_item_info_t, damage) == 0x80);
+static_assert(offsetof(dl_item_info_t, effects) == 0x90);
+static_assert(offsetof(dl_item_info_t, armorBonus) == 0xAC);
+static_assert(offsetof(dl_item_info_t, resist) == 0xB8);
+static_assert(offsetof(dl_item_info_t, regen) == 0xBE);
+static_assert(offsetof(dl_item_info_t, pickupEvent) == 0xCA);
+static_assert(offsetof(dl_item_info_t, rarity) == 0xCE);
+static_assert(offsetof(dl_item_info_t, mod_type) == 0xD2);
+static_assert(offsetof(dl_item_info_t, mod_value) == 0xDC);
+static_assert(offsetof(dl_item_info_t, manaCost) == 0xE6);
+static_assert(offsetof(dl_item_info_t, powerBonus) == 0xEA);
 #pragma pack(pop)
+
+#include "NetRecords.hpp"

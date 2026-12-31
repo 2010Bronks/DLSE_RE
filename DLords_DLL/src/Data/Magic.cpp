@@ -2,45 +2,32 @@
 
 namespace Spells
 {
-	static int* s_piSpellCount = nullptr;
 	static spell_data_t* s_pSpellList = nullptr;
 
-	// InitSpells()
 	static void Find()
 	{
+		// The other 81 F9 operand in InitSpells is a loop bound, not a count pointer.
 		CREATE_GES("B9 ?? ?? ?? ?? 8D 49 00 0F BF 41 02", s_pSpellList, 1);
-		CREATE_GES("81 F9 ?? ?? ?? ?? 66 89 14 45", s_piSpellCount, 2);
 	}
 
 	size_t GetSpellCount()
 	{
-		if (!s_piSpellCount)
-			return 145;
-
-		if (*s_piSpellCount == 0)
-			return 145;
-
-		return *s_piSpellCount;
+		return s_pSpellList ? SpellCount : 0;
 	}
 
 	spell_data_t* GetSpellList()
 	{
-		if (!s_pSpellList)
-			return nullptr;
-
 		return s_pSpellList;
+	}
+
+	spell_data_t* GetSpellByIndex(size_t index)
+	{
+		return index < GetSpellCount() ? &s_pSpellList[index] : nullptr;
 	}
 
 	spell_data_t* GetSpellData(size_t id)
 	{
-		if (!s_pSpellList)
-			return nullptr;
-
-		auto count = GetSpellCount();
-		if (id > count)
-			return nullptr;
-
-		return &s_pSpellList[id];
+		return FindById(s_pSpellList, GetSpellCount(), id);
 	}
 }
 

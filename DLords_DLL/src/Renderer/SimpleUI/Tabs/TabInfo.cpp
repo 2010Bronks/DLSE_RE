@@ -7,10 +7,51 @@ static bool s_bGameDebug = false;
 static bool s_bShowCoords = false;
 
 extern void RequestUnload();
+
+template<size_t N>
+static std::string_view RecordName(const char (&name)[N])
+{
+	size_t n = 0;
+	while (n < N && name[n])
+		n++;
+	return { name, n };
+}
+
+template<size_t N>
+static void LogInventory(const char* group, const dl_item_t (&slots)[N])
+{
+	for (size_t i = 0; i < N; i++)
+	{
+		const auto& item = slots[i];
+		if (item.itemIdx <= 0)
+			continue;
+
+		if (auto info = ItemInfo::Get(item.itemIdx))
+		{
+			LOG("[{} {}] {}[{}] quantity[{}] price[{}] type[{}]", group, i,
+				RecordName(info->name), item.itemIdx, item.quantity, info->price, info->GetTypeStr());
+		}
+	}
+}
+
+static void ActorDetails(const dl_entity_t& actor)
+{
+	ImGui::Text("Template %d   NPC %d   Flags 0x%08X", actor.monsterTemplateId, actor.npcId, actor.flags);
+	ImGui::Text("HP %d / %d   Mana %d / %d   Fatigue %d", actor.currentHP, actor.maxHP,
+		actor.currentMana, actor.maxMana, actor.fatigue);
+	ImGui::Text("Position %.2f, %.2f, %.2f", actor.pos.x, actor.pos.y, actor.pos.z);
+	ImGui::Text("Floor %.2f   Water %.2f   Height %.2f", actor.floor, actor.waterLevel, actor.height);
+	ImGui::Text("Target %d   In combat %d   Status %d", actor.target, actor.inCombat, actor.status);
+	ImGui::Text("Mode %d -> %d   Action %d -> %d", actor.mode, actor.nextMode, actor.action, actor.nextAction);
+	ImGui::Text("Attack %d   Parry %d   Armor %d   Shield %d",
+		actor.attackRating, actor.parryRating, actor.armorRating, actor.shieldRating);
+	ImGui::Text("Spell %d   Cast %d / %d ms   Cooldown %d / %d ms", actor.selectedSpell,
+		actor.castTimer, actor.castTime, actor.cooldownTimer, actor.cooldownTime);
+	ImGui::Text("XP reward %d   Loot entries %d", actor.xpReward, actor.lootCount);
+}
+
 static void TabElements()
 {
-	auto& style = ImGui::GetStyle();
-	
 	SimpleUI::Checkbox("Game logs", &GameDebug::bLog);
 
 	if (SimpleUI::Checkbox("Game dbg", &s_bGameDebug))
@@ -44,10 +85,13 @@ static void TabElements()
 		if (auto pItems = ItemInfo::GetList())
 		{
 			LOG("========= LOGGING ITEMS =========");
-			for (auto i = 0u; i < itemCount; i++)
+			for (auto i = 1u; i <= itemCount; i++)
 			{
 				auto& pItem = pItems[i];
-				LOG("[{}] {}: [{}] [{}]", i, pItem.name, pItem.GetTypeStr(), pItem.GetTypeData());
+				if (!ItemInfo::IsDefined(i, pItem))
+					continue;
+
+				LOG("[{}] {}: [{}] [{}]", i, RecordName(pItem.name), pItem.GetTypeStr(), pItem.GetTypeData());
 			}
 			LOG("============= DONE ==============");
 		}
@@ -86,7 +130,7 @@ static void TabElements()
 				for (auto i = 0u; i < iSpellCount; i++)
 				{
 					auto& spell = pList[i];
-					LOG_DBG("[{}]{} t[{}] lvl[{}] u2[{}] u5[{}] u6[{}] u7[{}]", spell.spellId, spell.name, spell.type, spell.levelNeed, spell.unk2, spell.unk5, spell.unk6, spell.unk7);
+					LOG_DBG("[{}]{} icon[{}] level[{}] school[{}] mana[{}] ordinal[{}] cast[{}]", spell.spellId, RecordName(spell.name), spell.icon, spell.minLevel, spell.school, spell.manaCost, spell.ordinal, spell.castTime);
 
 				}
 				LOG_DBG("========== LOG_SPELLS_END ==========");
@@ -109,47 +153,33 @@ static void TabElements()
 			for (auto i = 0u; i < count; i++)
 			{
 				auto pEnt = GetEntityByIndex(i);
-				if (!pEnt || !pEnt->pMonster)
+				if (!pEnt || !pEnt->active || !pEnt->pMonster)
 					continue;
 
-				LOG("[{}] {}", i, pEnt->pMonster->name);
+				LOG("[{}] {}", i, RecordName(pEnt->pMonster->name));
 			}
 		}
 	}
 
+	if (entId < 0)
+		return;
+
 	if (auto pEnt = GetEntityByIndex(entId))
 	{
+		if (!pEnt->active)
+			return;
+
+		if (ImGui::CollapsingHeader("Actor details"))
+			ActorDetails(*pEnt);
+
 		if (auto pMon = pEnt->pMonster)
 		{
-			ImGui::Text(pMon->name);
+			ImGui::Text("%.22s", pMon->name);
 			if (ImGui::Button("Log Inv"))
 			{
-				LOG("[{}] Inventory:", pEnt->pMonster->name);
-				for (int i = 0; i < 10; i++)
-				{
-					auto& item = pEnt->inventory[i];
-					if (item.itemIdx <= 0 || item.itemIdx > 955)
-						continue;
-
-					auto itemInfo = ItemInfo::Get(item.itemIdx);
-					if (!itemInfo)
-						continue;
-
-					LOG("\t[{}] {}[{}] c[{}] p[{}] t[{}]", i, itemInfo->name, item.itemIdx, itemInfo->count, itemInfo->price, itemInfo->type);
-				}
-				for (int i = 0; i < 6; i++)
-				{
-					auto& item = pEnt->inv_loot[i];
-					if (item.itemIdx <= 0 || item.itemIdx > 955)
-						continue;
-
-					auto itemInfo = ItemInfo::Get(item.itemIdx);
-					if (!itemInfo)
-						continue;
-
-					LOG("\t[{}] {}[{}] c[{}] p[{}] t[{}]", i, itemInfo->name, item.itemIdx, itemInfo->count, itemInfo->price, itemInfo->type);
-				}
-				LOG("\n", pEnt->pMonster->name);
+				LOG("[{}] Inventory", RecordName(pMon->name));
+				LogInventory("Inventory", pEnt->inventory);
+				LogInventory("Armor", pEnt->armorInventory);
 			}
 		}
 	}

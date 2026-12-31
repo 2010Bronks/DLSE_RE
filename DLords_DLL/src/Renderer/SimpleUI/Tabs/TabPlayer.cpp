@@ -1,4 +1,5 @@
 #include "precompiled.hpp"
+#include <cstdio>
 
 extern CSimpleUI gSimpleUI;
 
@@ -65,28 +66,34 @@ static dl_item_t* GetInvSlot(int page, int slot)
 	if (!pInv)
 		return nullptr;
 
-	if (slot < 0 || slot >= 20)
+	if (slot < 0 || slot >= IM_ARRAYSIZE(pInv->slot))
 		return nullptr;
 
 	return &pInv->slot[slot];
 }
 
+// MakeItems returns the last valid ID. The list box uses zero-based rows.
+static int ItemIdFromRow(int row)
+{
+	if (row < 0 || static_cast<size_t>(row) >= ItemInfo::GetCount())
+		return 0;
+
+	return row + 1;
+}
+
 static bool ItemsGetter(void* data, int idx, const char** out_text)
 {
-	auto pData = reinterpret_cast<dl_item_info_t*>(data);
-	if (!pData)
+	auto pData = static_cast<const dl_item_info_t*>(data);
+	const int id = ItemIdFromRow(idx);
+	if (!pData || !out_text || !id)
 		return false;
 
-	if (idx < 0 || idx > ItemInfo::GetCount())
-		return false;
-
-	const auto& item = pData[idx];
-	if (strlen(item.name) == 0)
-		return false;
-
-	if (out_text)
-		*out_text = item.name;
-
+	const auto& item = pData[id];
+	static char label[64];
+	const char* fallback = ItemInfo::IsDefined(id, item) ? "(unnamed)" : "(unused)";
+	std::snprintf(label, sizeof(label), "[%d] %.*s", id,
+		static_cast<int>(sizeof(item.name)), item.name[0] ? item.name : fallback);
+	*out_text = label;
 	return true;
 }
 
@@ -94,7 +101,7 @@ extern bool gbGravityDisabled;
 
 static int invPage = 0;
 static int slot = 0;
-static int iCurItem = 0;
+static int itemRow = 0;
 static void TabElements()
 {
 	SimpleUI::Checkbox("GodMode##Player", &gbGodMode);
@@ -105,32 +112,33 @@ static void TabElements()
 	SimpleUI::Checkbox("Auto repair##Player", &gbInfDurability);
 	SimpleUI::Checkbox("Disable Gravity", &gbGravityDisabled);
 
-	static const char* invPages[] = { "Weapons", "Armor", "Jewerly", "Potions & Scrolls", "Keys & Quests", "Junk Bag" };
+	static const char* invPages[] = { "Weapons", "Armor", "Jewelry", "Potions & Scrolls", "Keys & Quests", "Junk Bag" };
 	ImGui::Combo("Inv page", &invPage, invPages, IM_ARRAYSIZE(invPages));
-	ImGui::SliderInt("Inv slot", &slot, 0, 20);
+	ImGui::SliderInt("Inv slot", &slot, 0, 19);
 
 	if (auto pSlot = GetInvSlot(invPage, slot))
 	{
 		int itemIdx = pSlot->itemIdx;
-		if (ImGui::InputInt("Item ID", &itemIdx))
+		if (ImGui::InputInt("Item ID", &itemIdx) && itemIdx >= 0 &&
+			(itemIdx == 0 || ItemInfo::Get(itemIdx)))
 		{
-			pSlot->itemIdx = itemIdx;
+			pSlot->itemIdx = static_cast<int16_t>(itemIdx);
 		}
 
 		int itemFlags = pSlot->flags;
-		if (ImGui::InputInt("Item Flags", &itemFlags))
+		if (ImGui::InputInt("Item Flags", &itemFlags) && itemFlags >= 0 && itemFlags <= UINT16_MAX)
 		{
-			pSlot->flags = itemFlags;
+			pSlot->flags = static_cast<uint16_t>(itemFlags);
 		}
 
 		int itemCount = pSlot->count;
-		if (ImGui::InputInt("Item Count", &itemCount))
+		if (ImGui::InputInt("Item Count", &itemCount) && itemCount >= 0)
 		{
 			pSlot->count = itemCount;
 		}
 
 		int itemDurability = pSlot->durability;
-		if (ImGui::InputInt("Item Durability", &itemDurability))
+		if (ImGui::InputInt("Item Durability", &itemDurability) && itemDurability >= 0)
 		{
 			pSlot->durability = itemDurability;
 		}
@@ -138,13 +146,11 @@ static void TabElements()
 		static int level = 0;
 		ImGui::InputInt("Level #2", &level);
 
-		if (ImGui::Button("Re-roll"))
+		if (ImGui::Button("Re-roll") && ItemInfo::Get(pSlot->itemIdx))
 		{
-			int rar = 0;
-			if (auto pPly = GetLocalPlayer())
-				rar = Item::RollRarityMod(level == 0 ? pPly->GetData()->iLevel32 : level);
-			else
-				rar = Item::RollRarityMod(level);
+			auto pPly = GetLocalPlayer();
+			auto pData = pPly ? pPly->GetData() : nullptr;
+			int rar = Item::RollRarityMod(level == 0 && pData ? pData->iLevel16 : level);
 
 			Item::Item_InitFromIdx(pSlot, pSlot->itemIdx, 0);
 			Item::Item_FormatModRarity(pSlot, rar);
@@ -153,7 +159,7 @@ static void TabElements()
 		auto item = CItemHelper(pSlot);
 		auto pRar = item.GetRarity();
 
-		static const char* szRars[] = { "Default", "Trash", "Common", "Green", "Blue", "Violet" };
+		static const char* szRars[] = { "Default", "Trash", "Common", "Green", "Blue", "Violet", "Unrolled" };
 		static const char* szRar_Common[] = { "Default", "+1", "+2", "+3", "+4", "+5" , "+6" , "+7" , "+8" , "+9" , "+10" };
 		static const char* szRar_Green[] = { "Default", "mods(1)", "mods(2)", "mods(3)", "mods(4)", "mods(5)" , "Imbued" , "Empowered" , "Enchanted" , "Exceptional" };
 		static const char* szRar_Blue[] = { "Default", "mods(1)", "mods(2)", "Superior(1)", "Superior(2)", "Superior(3)" , "Brilliant" , "Radiant" , "Dazziling" , "Supreme" };
@@ -212,7 +218,7 @@ static void TabElements()
 			"Haste", "Damage", "Power", "Influence", "Pro Magic", "Pro Fire" , "Pro Ice" , "Pro Poison" , "Pro Petrify" , "Pro Gas"
 		};
 		
-		for (int i = 0; i < 5; i++)
+		for (int i = 0; item.IsValid() && i < 5; i++)
 		{
 			int modType = item.GetModType(i);
 			int modValue = item.GetModValue(i);
@@ -221,12 +227,13 @@ static void TabElements()
 			std::string input = "Mod value[" + std::to_string(i) + "]";
 			if (ImGui::Combo(combo.c_str(), &modType, szMods, _countof(szMods)))
 			{
-				item.SetMod(i, EIM_Type(modType), modValue);
+				item.SetMod(i, EIM_Type(modType), static_cast<int16_t>(modValue));
 			}
 
-			if (ImGui::InputInt(input.c_str(), &modValue))
+			if (ImGui::InputInt(input.c_str(), &modValue) &&
+				modValue >= INT16_MIN && modValue <= INT16_MAX)
 			{
-				item.SetMod(i, EIM_Type(modType), modValue);
+				item.SetMod(i, EIM_Type(modType), static_cast<int16_t>(modValue));
 			}
 		}		
 	}
@@ -236,26 +243,19 @@ static void TabElements()
 		auto count = ItemInfo::GetCount();
 		if (count > 0)
 		{
-			if (ImGui::ListBox("All Items", &iCurItem, ItemsGetter, pItemsList, count))
-			{
-				//if (auto pSlot = GetInvSlot(invPage, slot))
-				//{
-				//	if (auto pSelItem = ItemInfo::Get(iCurItem))
-				//	{
-				//		pSlot->itemIdx = iCurItem + 1;
-				//		CItemHelper(pSlot).CopyFromInfo(pSelItem);
-				//	}
-				//}
-			}
+			if (itemRow < 0 || static_cast<size_t>(itemRow) >= count)
+				itemRow = 0;
 
-			if (ImGui::Button("Add item"))
+			ImGui::ListBox("All Items", &itemRow, ItemsGetter, pItemsList, static_cast<int>(count));
+			const int itemId = ItemIdFromRow(itemRow);
+			auto pLocal = GetLocalPlayer();
+			if (ItemInfo::Get(itemId) && pLocal && pLocal->IsValid() && pLocal->GetData())
 			{
-				Item::AddToPlayer(GetLocalPlayer()->GetData(), iCurItem, 1);
-			}
+				if (ImGui::Button("Add item"))
+					Item::AddToPlayer(pLocal->GetData(), itemId, 1);
 
-			if (ImGui::Button("Spawn item"))
-			{
-				Item::SpawnInWorld(iCurItem);
+				if (ImGui::Button("Spawn item"))
+					Item::SpawnInWorld(itemId);
 			}
 		}
 	}
@@ -330,7 +330,7 @@ static void TabElements()
 	{
 		if (auto pPly = GetLocalPlayer())
 		{
-			for (int i = 0; i < 40; i++)
+			for (int i = 0; i < HeraldyCount; i++)
 			{
 				LOG("Heraldy[{}] is {}", HeraldyToStr(static_cast<EHeraldyId>(i)), pPly->IsHeraldyActive(i));
 			}
@@ -341,7 +341,7 @@ static void TabElements()
 	{
 		if (auto pPly = GetLocalPlayer())
 		{
-			for (int i = 0; i < 40; i++)
+			for (int i = 0; i < HeraldyCount; i++)
 			{
 				pPly->SetHeraldy(i, true);
 			}
@@ -352,7 +352,7 @@ static void TabElements()
 	{
 		if (auto pPly = GetLocalPlayer())
 		{
-			for (int i = 0; i < 40; i++)
+			for (int i = 0; i < HeraldyCount; i++)
 			{
 				pPly->SetHeraldy(i, false);
 			}
@@ -360,98 +360,57 @@ static void TabElements()
 	}
 }
 
+static void EditStat(const char* name, stat_t& stat)
+{
+	int value = stat.current;
+	if (ImGui::InputInt(name, &value) && value >= INT16_MIN && value <= INT16_MAX)
+		stat.current = static_cast<int16_t>(value);
+}
+
 static void TabStats()
 {
 	auto pLocal = GetLocalPlayer();
-	if (!pLocal)
+	if (!pLocal || !pLocal->IsValid() || !pLocal->GetData())
 		return;
 
-	auto pData = pLocal->GetData();
-	if (!pData)
-		return;
-
-	static int strength = pData->stats[EStatType::Strength].right;
-	if (ImGui::InputInt("Strength", &strength))
-	{
-		pData->stats[EStatType::Strength].right = strength;
-	}
-
-	static int intellect = pData->stats[EStatType::Intellect].right;
-	if (ImGui::InputInt("Intellect", &intellect))
-	{
-		pData->stats[EStatType::Intellect].right = intellect;
-	}
-
-	static int dexterity = pData->stats[EStatType::Dexterity].right;
-	if (ImGui::InputInt("Dexterity", &dexterity))
-	{
-		pData->stats[EStatType::Dexterity].right = dexterity;
-	}
-
-	static int agility = pData->stats[EStatType::Agility].right;
-	if (ImGui::InputInt("Agility", &agility))
-	{
-		pData->stats[EStatType::Agility].right = agility;
-	}
-
-	static int vitality = pData->stats[EStatType::Vitality].right;
-	if (ImGui::InputInt("Vitality", &vitality))
-	{
-		pData->stats[EStatType::Vitality].right = vitality;
-	}
-
-	static int honor = pData->stats[EStatType::Honor].right;
-	if (ImGui::InputInt("Honor", &honor))
-	{
-		pData->stats[EStatType::Honor].right = honor;
-	}
+	auto& stats = pLocal->GetData()->stats;
+	EditStat("Strength", stats[Strength]);
+	EditStat("Intellect", stats[Intellect]);
+	EditStat("Dexterity", stats[Dexterity]);
+	EditStat("Agility", stats[Agility]);
+	EditStat("Vitality", stats[Vitality]);
+	EditStat("Honor", stats[Honor]);
 }
 
 static void TabResists()
 {
 	auto pLocal = GetLocalPlayer();
-	if (!pLocal)
+	if (!pLocal || !pLocal->IsValid() || !pLocal->GetData())
 		return;
 
-	auto pData = pLocal->GetData();
-	if (!pData)
-		return;
+	auto& resists = pLocal->GetData()->resists;
+	EditStat("ProMagic", resists[ProMagic]);
+	EditStat("ProFire", resists[ProFire]);
+	EditStat("ProPetrify", resists[ProPetrify]);
+	EditStat("ProPoison", resists[ProPoison]);
+	EditStat("ProIce", resists[ProIce]);
+	EditStat("ProGas", resists[ProGas]);
+}
 
-	static int proMagic = pData->resists[EResistType::ProMagic].right;
-	if (ImGui::InputInt("ProMagic", &proMagic))
-	{
-		pData->resists[EResistType::ProMagic].right = proMagic;
-	}
+static bool SkillGetter(void* data, int idx, const char** out_text)
+{
+	if (!data)
+		return false;
 
-	static int proFire = pData->resists[EResistType::ProFire].right;
-	if (ImGui::InputInt("ProFire", &proFire))
-	{
-		pData->resists[EResistType::ProFire].right = proFire;
-	}
+	const auto group = *static_cast<const int*>(data);
+	const auto pList = Skills::GetSkillsByGroup(static_cast<ESkillGroup>(group));
+	if (!pList || !out_text || idx < 0 || static_cast<size_t>(idx) >= pList->size())
+		return false;
 
-	static int proPetrify = pData->resists[EResistType::ProPetrify].right;
-	if (ImGui::InputInt("ProPetrify", &proPetrify))
-	{
-		pData->resists[EResistType::ProPetrify].right = proPetrify;
-	}
-
-	static int proPoison = pData->resists[EResistType::ProPoison].right;
-	if (ImGui::InputInt("ProPoison", &proPoison))
-	{
-		pData->resists[EResistType::ProPoison].right = proPoison;
-	}
-
-	static int proIce = pData->resists[EResistType::ProIce].right;
-	if (ImGui::InputInt("ProIce", &proIce))
-	{
-		pData->resists[EResistType::ProIce].right = proIce;
-	}
-
-	static int proGas = pData->resists[EResistType::ProGas].right;
-	if (ImGui::InputInt("ProGas", &proGas))
-	{
-		pData->resists[EResistType::ProGas].right = proGas;
-	}
+	static std::string name;
+	name = SkillTypeToStr((*pList)[idx]);
+	*out_text = name.c_str();
+	return true;
 }
 
 bool g_bAddLevel = false;
@@ -460,7 +419,7 @@ extern bool Teleport(float dist);
 static void TabSkills()
 {
 	auto pLocal = GetLocalPlayer();
-	if (!pLocal)
+	if (!pLocal || !pLocal->IsValid())
 		return;
 
 	auto pData = pLocal->GetData();
@@ -477,110 +436,33 @@ static void TabSkills()
 		"Diabolic",
 	};
 
-	static const char* wpns[] = {
-		"Dagger", "Sword", "MaceAndHammer",
-		"Axe", "Staff", "Polearm",
-		"TwoHanded", "Throw", "Bow",
-	};
-
-	static const char* defs[] = {
-		"Cloth", "Leather", "Chain", "Scale",
-		"Plate", "Shield", "Parry",
-	};
-
-	static const char* magic[] = {
-		"Arcane", "Crystal", "Nether",
-		"Rune", "Alchemy", "Scribe",
-	};
-
-	static const char* thief[] = {
-		"Sneak", "Inspect", "Picklock",
-		"DisarmTrap", "PickPocket",
-	};
-
-	static const char* general[] = {
-		"Athletics", "Scout", "Bargain",
-		"Repair", "Bash",
-	};
-
-	static const char* diabolic[] = {
-		"Dual",
-		"Identify",
-		"Channel",
-		"MagicWeapon",
-		"Backstab",
-		"LethalStrike",
-		"Stun",
-		"BleedingWound",
-		"Lifesteal",
-		"Hawkeye",
-		"Ironwill",
-		"Spellfire",
-		"ShadowlordSkill",
-		"KungFu",
-		"Terror",
-		"Phantasm",
-		"DualTwoHanded",
-		"DragonFire",
-		"WhirlWild",
-		"DivineMend",
-		"Entangle",
-		"Seduction",
-		"TwistedMaster",
-		"Cripple"
-	};
-
 	static int skill = 0;
 	if (ImGui::Combo("Group", &group, groups, IM_ARRAYSIZE(groups)))
-	{
 		skill = 0;
-	}
 
-	switch (group)
-	{
-	default:
-	case 0:
-		ImGui::Combo("Skill", &skill, wpns, IM_ARRAYSIZE(wpns));
-		break;
+	const auto pList = Skills::GetSkillsByGroup(static_cast<ESkillGroup>(group));
+	if (!pList || pList->empty())
+		return;
 
-	case 1:
-		ImGui::Combo("Skill", &skill, defs, IM_ARRAYSIZE(defs));
-		break;
+	if (skill < 0 || static_cast<size_t>(skill) >= pList->size())
+		skill = 0;
 
-	case 2:
-		ImGui::Combo("Skill", &skill, magic, IM_ARRAYSIZE(magic));
-		break;
+	ImGui::Combo("Skill", &skill, SkillGetter, &group, static_cast<int>(pList->size()));
+	if (skill < 0 || static_cast<size_t>(skill) >= pList->size())
+		return;
 
-	case 3:
-		ImGui::Combo("Skill", &skill, thief, IM_ARRAYSIZE(thief));
-		break;
+	const auto id = (*pList)[skill];
+	if (id < 0 || id >= ESkillType::SkillTypeMax)
+		return;
 
-	case 4:
-		ImGui::Combo("Skill", &skill, general, IM_ARRAYSIZE(general));
-		break;
+	auto& selected = pData->skills[id];
+	int lvl = selected.level;
+	int xp = selected.xp;
+	if (ImGui::InputInt("Level", &lvl) && lvl >= 0)
+		selected.level = lvl;
 
-	case 5:
-		ImGui::Combo("Skill", &skill, diabolic, IM_ARRAYSIZE(diabolic));
-		break;
-	}
-
-	if (auto pList = Skills::GetSkillsByGroup(static_cast<ESkillGroup>(group)))
-	{
-		auto id = (*pList)[skill];
-		auto& pSkill = pData->skills[id];
-
-		int lvl = pSkill.level;
-		int xp = pSkill.xp;
-		if (ImGui::InputInt("Level", &lvl))
-		{
-			pSkill.level = lvl;
-		}
-
-		if (ImGui::InputInt("XP", &xp))
-		{
-			pSkill.xp = xp;
-		}
-	}
+	if (ImGui::InputInt("XP", &xp) && xp >= 0)
+		selected.xp = xp;
 
 	if (ImGui::Button("Add Level"))
 	{

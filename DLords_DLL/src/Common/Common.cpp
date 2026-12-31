@@ -36,12 +36,17 @@ namespace GameDebug
 
 	static void LOG_DEBUG(const char* fmt, ...)
 	{
-		char buf[1024];
+		if (!fmt || !pfnLOG_DEBUG)
+			return;
+
+		char buf[1024]{};
 		va_list ArgList;
 
 		va_start(ArgList, fmt);
-		vsprintf(buf, fmt, ArgList);
+		const auto written = std::vsnprintf(buf, sizeof(buf), fmt, ArgList);
 		va_end(ArgList);
+		if (written < 0)
+			return;
 
 		pfnLOG_DEBUG("%s", buf);
 
@@ -172,7 +177,7 @@ namespace MonRec
 
 	size_t GetMonCount()
 	{
-		if (!pMonIDCnt)
+		if (!pMonIDCnt || *pMonIDCnt <= 0 || *pMonIDCnt > DLords::DEEP6::MAX_MONRECS)
 			return 0;
 
 		return static_cast<size_t>(*pMonIDCnt);
@@ -209,22 +214,12 @@ namespace Game
 	static GetCameraMovement_t pfnGetCameraMovement = nullptr;
 
 	static int* s_pRandomSeed = nullptr;
-	static int* s_pLcgMultiplier = nullptr;
-
 	int *GetRandomSeed()
 	{
 		if (!s_pRandomSeed)
 			return nullptr;
 
 		return s_pRandomSeed;
-	}
-
-	int *GetRandomLcgMul()
-	{
-		if (!s_pLcgMultiplier)
-			return nullptr;
-
-		return s_pLcgMultiplier;
 	}
 
 	float GetFrametime()
@@ -269,7 +264,7 @@ namespace Game
 		if (!s_pRaces)
 			return std::to_string(id);
 
-		if (id >= s_pRacesCnt)
+		if (id >= s_pRacesCnt || !s_pRaces[id])
 			return std::to_string(id);
 
 		return s_pRaces[id];
@@ -280,7 +275,7 @@ namespace Game
 		if (!s_pClasses)
 			return std::to_string(id);
 
-		if (id >= s_pClassesCnt)
+		if (id >= s_pClassesCnt || !s_pClasses[id])
 			return std::to_string(id);
 
 		return s_pClasses[id];
@@ -296,7 +291,7 @@ namespace Game
 
 	std::string GetGameNameVer()
 	{
-		if (!s_pGameNameVer)
+		if (!s_pGameNameVer || !*s_pGameNameVer)
 			return "<undefined>";
 
 		return *s_pGameNameVer;
@@ -316,7 +311,6 @@ namespace Game
 			LOG_DBG_WARNING("[Game::GetCameraMovement] Could not find signature!");
 
 		CREATE_GES("A3 ?? ?? ?? ?? C1 E8 10 0F AF 44 24 08 C1 E8 10 89 44 24 04 5A 8B 04 24 05 80 70 00 00", s_pRandomSeed, 1);
-		CREATE_GES("BA ?? ?? ?? ?? F7 EA A3 ?? ?? ?? ?? C1 E8 10 0F AF 44 24 08 C1 E8 10 89 44 24 04 5A 8B 04 24 05 80 70 00 00", s_pLcgMultiplier, 1);
 	}
 }
 

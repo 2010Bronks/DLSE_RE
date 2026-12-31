@@ -6,6 +6,20 @@ While the original vision was to build a complete **MOD CORE + MOD API**, the cu
 
 ---
 
+## Steam Edition 1.60M.R5 SDK update
+
+Open `msvc/DLords_ModSDK.sln` and select **Release | x86**. This source
+snapshot retains the original Win32 project, v145 toolset and MIT license.
+The reconstruction and game assets are separate from this archive.
+
+The [update notes](docs/Steam.md) cover the new data layouts, corrected item
+and spell lookups, read-only actor panel and verification limits. Start with
+[items and IDs](docs/Items.md) to review the 749 corrected item constants.
+The [tests](tests/README.md) include a Windows check and a standalone scene
+reader test.
+
+---
+
 ## 📖 About the Project
 
 This project is entirely based on the reverse engineering of the game client. Some of the information regarding the *Granny* library was sourced from publicly available open references.

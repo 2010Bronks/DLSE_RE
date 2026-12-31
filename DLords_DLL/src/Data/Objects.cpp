@@ -1,7 +1,8 @@
 #include "precompiled.hpp"
 
-static size_t* s_pObjCount = nullptr;
-static dl_object_t* s_pObjList = nullptr;
+static int* s_pObjCount = nullptr;
+// scenload.h declares GraphObj *gTerrObj[MAX_WORLDOBJECTS].
+static dl_object_t** s_pObjList = nullptr;
 
 namespace Objects
 {
@@ -9,29 +10,20 @@ namespace Objects
 
 	size_t GetObjCount()
 	{
-		if (!s_pObjCount)
-			return -1;
+		if (!s_pObjCount || *s_pObjCount <= 0 || *s_pObjCount > DLords::DEEP6::MAX_WORLDOBJECTS)
+			return 0;
 
 		return *s_pObjCount;
 	}
 
-	dl_object_t* GetObjList()
+	dl_object_t* const* GetObjList()
 	{
-		if (!s_pObjList)
-			return nullptr;
-
 		return s_pObjList;
 	}
 
 	dl_object_t* GetObjById(size_t objId)
 	{
-		if (!s_pObjList)
-			return nullptr;
-
-		if (objId > GetObjCount())
-			return nullptr;
-
-		return &s_pObjList[objId];
+		return Lookup(GetObjList(), GetObjCount(), objId);
 	}
 
 	static void Find()

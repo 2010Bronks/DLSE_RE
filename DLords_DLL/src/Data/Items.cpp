@@ -1,12 +1,10 @@
 #include "precompiled.hpp"
 
-static size_t* s_pItemInfoCount = nullptr;
+static int32_t* s_pItemInfoCount = nullptr;
 static dl_item_info_t* s_pItemInfoList = nullptr;
 
 CItemHelper::CItemHelper(dl_item_t* pItem) :
-	m_pItem(pItem), m_pInfo(nullptr),
-	m_isValid(false), m_idx_back(-1),
-	m_iLastMod(0)
+	m_isValid(false), m_pItem(pItem), m_pInfo(nullptr), m_idx_back(-1)
 {
 	Init();
 }
@@ -30,15 +28,6 @@ void CItemHelper::Init()
 
 	m_isValid = true;
 	m_idx_back = m_pItem->itemIdx;
-
-	for (int i = 0; i < 5; i++)
-	{
-		if (m_pItem->mod_type[i] != EIM_Type::EIM_None)
-		{
-			m_iLastMod = i;
-			break;
-		}
-	}
 }
 
 void CItemHelper::SetMod(uint32_t modSlot, EIM_Type modType, int16_t modValue)
@@ -50,7 +39,7 @@ void CItemHelper::SetMod(uint32_t modSlot, EIM_Type modType, int16_t modValue)
 		return;
 
 	m_pItem->mod_type[modSlot] = modType;
-	m_pItem->mod_value[modSlot] = modValue;
+	m_pItem->mod_value[modSlot] = modType == EIM_None ? 0 : modValue;
 }
 
 void CItemHelper::AddMod(EIM_Type modType, int16_t modValue)
@@ -58,13 +47,15 @@ void CItemHelper::AddMod(EIM_Type modType, int16_t modValue)
 	if (!IsValid())
 		return;
 
-	if (m_iLastMod > 4)
-		return;
-
-	m_pItem->mod_type[m_iLastMod] = modType;
-	m_pItem->mod_value[m_iLastMod] = modValue;
-
-	m_iLastMod++;
+	// Slot edits can leave gaps. Never replace a modifier when adding.
+	for (int i = 0; i < 5; i++)
+	{
+		if (m_pItem->mod_type[i] == EIM_None)
+		{
+			SetMod(i, modType, modValue);
+			return;
+		}
+	}
 }
 
 void CItemHelper::RemoveMod(uint32_t modSlot)
@@ -84,13 +75,14 @@ void CItemHelper::RemoveLastMod()
 	if (!IsValid())
 		return;
 
-	if (m_iLastMod > 4)
-		return;
-
-	m_pItem->mod_type[m_iLastMod] = EIM_Type::EIM_None;
-	m_pItem->mod_value[m_iLastMod] = 0;
-
-	m_iLastMod--;
+	for (int i = 4; i >= 0; i--)
+	{
+		if (m_pItem->mod_type[i] != EIM_None)
+		{
+			RemoveMod(i);
+			return;
+		}
+	}
 }
 
 void CItemHelper::SetRarity(EIR_Type rarType, int rarMod)
@@ -109,24 +101,19 @@ void CItemHelper::SetToDefault()
 
 	m_pItem->itemIdx = m_idx_back;
 
-	m_pItem->flags = m_pInfo->flags;
-	m_pItem->durability = m_pInfo->durability;
-	m_pItem->count = m_pInfo->count;
-
-	//m_pItem->unk1 = ?;
-
+	// Preserve live flags (equipped, identified, etc.). ItemRec::flags
+	// describes the definition and does not belong in an inventory slot.
+	m_pItem->charges = m_pInfo->quantity;
+	m_pItem->quantity = m_pInfo->maxQuantity;
+	m_pItem->recharge = 0.0f;
+	m_pItem->cooldownTime = 0;
+	m_pItem->cooldown = 0;
 	m_pItem->rarity = m_pInfo->rarity;
 
-	m_iLastMod = 0;
 	for (int i = 0; i < 5; i++)
 	{
 		m_pItem->mod_type[i] = m_pInfo->mod_type[i];
 		m_pItem->mod_value[i] = m_pInfo->mod_value[i];
-
-		if (m_pItem->mod_type[i] != EIM_Type::EIM_None)
-		{
-			m_iLastMod = i;
-		}
 	}
 }
 
@@ -200,7 +187,10 @@ namespace ItemInfo
 		if (!s_pItemInfoCount)
 			return 0;
 
-		return *s_pItemInfoCount;
+		// gNumItems is the inclusive last ID. Item[MAX_ITEMS] reserves index 0.
+		constexpr int32_t capacity = 1024;
+		const int32_t count = *s_pItemInfoCount;
+		return count > 0 && count < capacity ? static_cast<size_t>(count) : 0;
 	}
 
 	dl_item_info_t* GetList()
@@ -224,7 +214,7 @@ namespace ItemInfo
 		if (!pList)
 			return nullptr;
 
-		return &pList[idx];
+		return IsDefined(idx, pList[idx]) ? &pList[idx] : nullptr;
 	}
 }
 
@@ -274,19 +264,14 @@ namespace Item
 	int RollRarityMod(int level)
 	{
 		auto pRnd = Game::GetRandomSeed();
-		auto pLcg = Game::GetRandomLcgMul();
-		if (!pRnd || !pLcg)
+		if (!pRnd)
 			return 0;
 
-		// Roll rarity
-		*pRnd *= *pLcg;
-		int v24 = (3 * HIWORD(*pRnd)) >> 16;
-
-		int v25 = level / 5 + v24 - 1;
-		if (v25 < 1)
-			v25 = 1;
-
-		return v25;
+		// Match the low 32 bits of the game's integer multiply without signed overflow.
+		uint32_t seed = static_cast<uint32_t>(*pRnd);
+		const int roll = ModifierLevel(level, seed);
+		*pRnd = static_cast<int32_t>(seed);
+		return roll;
 	}
 
 	static dl_object_t* __fastcall CreateItem(int itemIdx, vector3* pos, vector3* rot)
@@ -345,7 +330,7 @@ namespace Item
 			return false;
 		}
 
-		if (!pPly || !strlen(pPly->szName))
+		if (!pPly || !pPly->szName[0])
 		{
 			LOG_ERROR("[Item::AddToPlayer] Invalid Player pointer.");
 			return false;
@@ -358,7 +343,7 @@ namespace Item
 			return false;
 		}
 
-		if (itemId == 0 || itemId > itemsCount)
+		if (!count || !ItemInfo::Get(itemId))
 		{
 			LOG_ERROR("[Item::AddToPlayer] Invalid item id[{}].", itemId);
 			return false;
@@ -376,7 +361,7 @@ namespace Item
 			return false;
 		}
 
-		if (!pPly || !strlen(pPly->szName))
+		if (!pPly || !pPly->szName[0])
 		{
 			LOG_ERROR("[Item::ClearAllForPlayer] Invalid Player pointer.");
 			return false;
@@ -401,7 +386,7 @@ namespace Item
 			return false;
 		}
 
-		if (itemId == 0 || itemId > ItemInfo::GetCount())
+		if (!ItemInfo::Get(itemId))
 		{
 			LOG_ERROR("[Item::SpawnInWorld] Invalid itemId[{}].", itemId);
 			return false;
@@ -412,7 +397,7 @@ namespace Item
 
 		int rar = 0; 
 		if (auto pPly = GetLocalPlayer())
-			rar = RollRarityMod(level == 0 ? pPly->GetData()->iLevel32 : level);
+			rar = RollRarityMod(level == 0 ? pPly->GetData()->iLevel16 : level);
 		else
 			rar = RollRarityMod(level);
 

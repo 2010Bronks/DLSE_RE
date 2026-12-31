@@ -198,27 +198,174 @@ enum EModelId : uint32_t
 	// GDAK_basemodel = default for other
 };
 
+// Steam MDLData, model.h
 struct item_model_t
 {
-	char pad[84];
+	char name[80];
+	float scale;
 };
-static_assert(sizeof(item_model_t) == 84);
+static_assert(sizeof(item_model_t) == 0x54);
 
-struct model_unk1_t
+// granmodl.h
+#pragma pack(push, 4)
+struct ModelShadowEdge
 {
-	vector3 unk1;
-	vector2 unk2;
+	uint16_t triangles[2];
+	uint16_t vertices[2];
 };
-static_assert(sizeof(model_unk1_t) == 20);
+static_assert(sizeof(ModelShadowEdge) == 0x8);
+
+struct ModelShadowTopology
+{
+	int32_t edgeCount;
+	ModelShadowEdge* edges;
+	int32_t deformed;
+	int32_t indexCount;
+	int32_t vertexCount;
+	uint16_t* indices;
+	uint16_t* originalVertices;
+	uint16_t* adjacentTriangles;
+};
+static_assert(sizeof(ModelShadowTopology) == 0x20);
+
+struct ModelMaterial
+{
+	char name[64];
+	IDirect3DTexture9* texture;
+	int32_t width;
+	int32_t height;
+	uint16_t flags;
+	int32_t format;
+	int32_t scrollU;
+	int32_t scrollV;
+	granny_pixel_layout layout;
+};
+static_assert(sizeof(ModelMaterial) == 0x80);
+
+struct ModelMesh
+{
+	granny_mesh* mesh;
+	granny_mesh_binding* binding;
+	granny_mesh_deformer* deformer;
+	IDirect3DIndexBuffer9* indices;
+	IDirect3DVertexBuffer9* vertices;
+	int32_t materialCount;
+	ModelMaterial** materials;
+	int32_t sorted;
+	int32_t scrolled;
+	uint32_t lodVertexCount;
+	uint32_t collapseLevel;
+	uint32_t* lodTriangleCounts;
+};
+static_assert(sizeof(ModelMesh) == 0x30);
+
+struct ModelCollisionMesh
+{
+	int32_t vertexCount;
+	vector3* positions;
+	int32_t indexCount;
+	uint16_t* indices;
+};
+static_assert(sizeof(ModelCollisionMesh) == 0x10);
+
+struct ModelResourcePart
+{
+	int32_t meshCount;
+	ModelMesh* meshes;
+	ModelCollisionMesh* collisions;
+	ModelShadowTopology* shadows;
+};
+static_assert(sizeof(ModelResourcePart) == 0x10);
+
+struct ModelLodGroup
+{
+	uint32_t firstTriangle;
+	uint32_t endTriangle;
+	uint32_t unk008;
+	uint32_t* triangleCounts;
+};
+static_assert(sizeof(ModelLodGroup) == 0x10);
+
+struct ModelLodMesh
+{
+	uint32_t vertexCount;
+	uint32_t vertexStride;
+	uint32_t indexCount;
+	uint16_t* indices;
+	uint32_t collapseCount;
+	uint32_t* vertexCounts;
+	uint32_t* collapseMap;
+	uint32_t groupCount;
+	ModelLodGroup* groups;
+};
+static_assert(sizeof(ModelLodMesh) == 0x24);
+
+struct model_leaves_t
+{
+	ProcessedFrame* primary;
+	ProcessedFrame* secondary;
+	float primarySize;
+	float secondarySize;
+	float scale;
+};
+static_assert(sizeof(model_leaves_t) == 0x14);
 
 struct model_info_t
 {
-	char name[64];
-	char pad1[16840];
-	void* pFileInfo;
-	char pad2[2048];
+	char name[256];
+	char animationNames[256][64];
+	uint8_t animationFlags[256];
+	float scale;
+	granny_file* file;
+	granny_file_info* pFileInfo;
+	granny_file* animationFiles[256];
+	granny_animation* animations[256];
 	int32_t Models_count;
-	char pad3[16];
-	model_unk1_t* pUnk1;
+	ModelResourcePart* parts;
+	int32_t textureCount;
+	ModelMaterial* textures;
+	ModelLodMesh* lodMeshes;
+	model_leaves_t* leaves;
 };
-static_assert(sizeof(model_info_t) == 18980);
+static_assert(sizeof(model_info_t) == 0x4A24);
+
+struct AnimCues
+{
+	int32_t frameCount;
+	int16_t effects[8];
+	int16_t sounds[8];
+	int16_t frames[8];
+};
+static_assert(sizeof(AnimCues) == 0x34);
+
+struct ModelAttachment
+{
+	vector3 position;
+	vector3 angles;
+	m3x3_t orientation;
+	m3x3_t inverse;
+};
+static_assert(sizeof(ModelAttachment) == 0x60);
+
+struct ShadowPlane
+{
+	vector3 normal;
+	float dist;
+};
+static_assert(sizeof(ShadowPlane) == 0x10);
+
+struct ShadowPlanes
+{
+	ShadowPlane planes[5];
+	int32_t count;
+};
+static_assert(sizeof(ShadowPlanes) == 0x54);
+
+#pragma pack(pop)
+
+using model_unk1_t = model_leaves_t;
+static_assert(offsetof(model_info_t, animationNames) == 0x100);
+static_assert(offsetof(model_info_t, scale) == 0x4200);
+static_assert(offsetof(model_info_t, pFileInfo) == 0x4208);
+static_assert(offsetof(model_info_t, Models_count) == 0x4A0C);
+static_assert(offsetof(model_info_t, leaves) == 0x4A20);

@@ -87,3 +87,61 @@ enum ESpellBookPages : uint32_t
 };
 
 using GUI_OpenPage_t = void(__fastcall*)(EGuiPages pageId); // __fastcall?
+
+namespace DLords::UI
+{
+	enum WindowRequest : int
+	{
+		WINREQ_STAT = 0,
+		WINREQ_MAGIC = 1,
+		WINREQ_MAP = 2,
+		WINREQ_CYCLE = 3,
+		WINREQ_SWAP = 4,
+		WINREQ_MENU = 5,
+		WINREQ_EQUIP = 6,
+		WINREQ_MOUSE = 7,
+		WINREQ_QUESTLOG = 8,
+		WINREQ_TALK = 9,
+		WINREQ_NUMOF = 12,
+	};
+
+	enum InventoryPage : int
+	{
+		INVPAGE_EQUIP = 0,
+		INVPAGE_KEYS = 1,
+		INVPAGE_LETTERS = 2,
+		INVPAGE_JUNK = 3,
+		INVPAGE_ALL = 4,
+		INVPAGE_TRADE = 5,
+		INVPAGE_ARCANE = 6,
+		INVPAGE_CELESTIAL = 7,
+		INVPAGE_NETHER = 8,
+		INVPAGE_RUNE = 9,
+		INVPAGE_POTION = 10,
+		INVPAGE_INVOKE = 11,
+	};
+
+	enum TradePage : int
+	{
+		TRADEPAGE_EQUIP = 5,
+		TRADEPAGE_KEYS = 6,
+		TRADEPAGE_MAGIC = 7,
+		TRADEPAGE_JUNK = 8,
+		TRADEPAGE_ALL = 9,
+	};
+
+	enum Hotkey : int
+	{
+		HOTKEY_NONE = -1,
+		HOTKEY_FIGHT = 0,
+		HOTKEY_SPELL = 1,
+		HOTKEY_THIEF = 2,
+		HOTKEY_USE = 3,
+		HOTKEY_TALK = 4,
+		HOTKEY_DRAG = 5,
+		HOTKEY_SPECOP = 6,
+		HOTKEY_ORDERS = 7,
+		HOTKEY_GIVE = 8,
+		HOTKEY_NUMOF = 9,
+	};
+}

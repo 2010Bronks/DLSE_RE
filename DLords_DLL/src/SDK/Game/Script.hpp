@@ -1,0 +1,598 @@
+#pragma once
+
+#include <cstddef>
+#include <stdint.h>
+
+namespace DLords::Events
+{
+	enum EventOp : uint16_t
+	{
+		EV_QUEUED = 0x8000,
+		EV_END = 1,
+		EV_EXIT = 2,
+		EV_GOTO = 3,
+		EV_IFSTATE = 4,
+		EV_OPENDOOR = 5,
+		EV_CLOSEDOOR = 6,
+		EV_DELAY = 7,
+		EV_SETWSTATE = 8,
+		EV_TOGGLEWSTATE = 9,
+		EV_SETASWITCH = 10,
+		EV_TOGGLESWITCH = 11,
+		EV_ACTIVATEEVENT = 12,
+		EV_DEACTIVATEEVENT = 13,
+		EV_ENABLEBOUNDS = 14,
+		EV_DISABLEBOUNDS = 15,
+		EV_ENABLEASWITCH = 16,
+		EV_DISABLEASWITCH = 17,
+		EV_SETOBJECT = 18,
+		EV_GIVEPCABIL = 23,
+		EV_SETWEATHER = 25,
+		EV_GENMONSTER = 27,
+		EV_TEXTMSG = 28,
+		EV_IFHAVEITEM = 30,
+		EV_GOTOBSPONLY = 33,
+		EV_GOTOBSPTERR = 34,
+		EV_OPENDBLDOOR = 35,
+		EV_CLOSEDBLDOOR = 36,
+		EV_RELEASEMONGROUP = 37,
+		EV_OBJECTEFX = 38,
+		EV_MAGICPOOL = 39,
+		EV_MAGICFIRE = 40,
+		EV_TWIDDLEPROP = 41,
+		EV_LOADSEGMENT = 42,
+		EV_IFPARTYINBOUNDS = 43,
+		EV_IFUSINGITEM = 44,
+		EV_DAMAGE = 45,
+		EV_MESSAGE = 46,
+		EV_MOVEENTITY = 47,
+		EV_TAKEITEM = 48,
+		EV_USEUPITEM = 49,
+		EV_IFNOTOCCUPIED = 50,
+		EV_IFOCCUPIED = 51,
+		EV_SETOCCUPIED = 52,
+		EV_TAKEOCCUPIED = 53,
+		EV_DESTTOOBJEFX = 54,
+		EV_CALLEVENT = 55,
+		EV_SETNOTSTATE = 56,
+		EV_MOVETONAVPOINT = 57,
+		EV_TESTSTATECOMBO = 58,
+		EV_TELEPORT = 59,
+		EV_IFOBJINBOUNDS = 60,
+		EV_ROTATETONAVPOINT = 61,
+		EV_SWITCHTOSTATE = 62,
+		EV_STATETOSWITCH = 63,
+		EV_PROPANIM = 64,
+		EV_SWAP2PROPS = 65,
+		EV_OBJECTSPELLMONSTER = 66,
+		EV_IFSWITCH = 67,
+		EV_PLAYSOUND = 68,
+		EV_NOFACETONAVPOINT = 69,
+		EV_XPOLY = 70,
+		EV_TRANSFORMMASK = 71,
+		EV_YSETOCCUPIED = 72,
+		EV_TELEPORTMONSTER = 73,
+		EV_CLIMBLADDER = 74,
+		EV_DESTTOOBJSPELL = 75,
+		EV_SPAWNMONSTER = 76,
+		EV_SETNAV = 77,
+		EV_SPECIALEFFECT = 78,
+		EV_ENTERTOWN = 79,
+		EV_CHANGEITEM = 80,
+		EV_IFEQUIPPED = 81,
+		EV_MOVEPROP = 82,
+		EV_SETQUESTREG = 83,
+		EV_GAMEOVER = 84,
+		EV_IFMONEXIST = 85,
+		EV_PROPWALK = 86,
+		EV_BOARDSHIP = 87,
+		EV_PROPSELECT = 88,
+		EV_AREAPUSHOUT = 89,
+		EV_ADDEMITLIGHT = 90,
+		EV_PROPORBIT = 91,
+		EV_STOPPROP = 92,
+		EV_SETMONVULNERABLE = 93,
+		EV_MOONBRIDGE = 94,
+		EV_BOUNDYADJUST = 95,
+		EV_TESTJUMPRUNES = 96,
+		EV_OBJECTEMITEFX = 97,
+		EV_CHESSMANMOVE = 98,
+		EV_ITEMATTACH = 99,
+		EV_RESETCHESSPUZZLE = 100,
+		EV_KNIGHTROOMMOVE = 101,
+		EV_BASELIGHTBEAM = 102,
+		EV_PROPLIGHTBEAM = 103,
+		EV_SETGENENCSTATUS = 104,
+		EV_STATEROTENT = 105,
+		EV_IFQFLAG = 106,
+		EV_SETPROPMONCOLLIDE = 107,
+		EV_BLASTAREA = 108,
+		EV_SETGAMESTATUS = 109,
+		EV_SETOCCUPIEDSELECT = 110,
+		EV_PARTYTELEPORT = 111,
+		EV_SETCRATEEXPLODE = 112,
+		EV_PROPSOUND = 113,
+	};
+
+	enum EventData : int
+	{
+		EDATA_SFX = 28,
+		EDATA_SFXDUP = 29,
+		EDATA_SFXON = 30,
+		EDATA_REVERSED = 31,
+	};
+
+	enum TriggerMode : int
+	{
+		TRIGGER_CHANGED = 0,
+		TRIGGER_SET = 1,
+		TRIGGER_CLEARED = 2,
+	};
+
+	enum SpecialKind : int
+	{
+		SPECIAL_CLOCK = 1,
+		SPECIAL_KILLED = 2,
+		SPECIAL_HAVEITEM = 3,
+	};
+
+	enum BoundKind : int
+	{
+		BOUND_PLAYERS = 0,
+		BOUND_PARTY = 1,
+		BOUND_CREATURES = 2,
+		BOUND_MONSTERS = 3,
+		BOUND_OBJECT = 4,
+		BOUND_FAUNA = 5,
+		BOUND_WHOLEPARTY = 6,
+	};
+
+	enum SwitchFlags : uint8_t
+	{
+		SWITCHF_ANIMATE = 0x01,
+		SWITCHF_USEUPKEY = 0x02,
+		SWITCHF_RETURNKEY = 0x04,
+		SWITCHF_SHOWPOLYS = 0x08,
+		SWITCHF_STAYOPEN = 0x10,
+		SWITCHF_LOCKBACK = 0x20,
+		SWITCHF_PICKLOCK = 0x40,
+	};
+
+	enum PropFlags : uint32_t
+	{
+		PROPF_SWITCH = 0x00001,
+		PROPF_RADIUS = 0x00002,
+		PROPF_SELECT = 0x00004,
+		PROPF_LEVEL = 0x00008,
+		PROPF_CHEST = 0x00010,
+		PROPF_ADJUSTBASE = 0x00020,
+		PROPF_ANT = 0x00040,
+		PROPF_ANIM = 0x00080,
+		PROPF_DEEPHULL = 0x00100,
+		PROPF_FULLBRIGHT = 0x00200,
+		PROPF_YLOCKSPRITE = 0x00400,
+		PROPF_PERSPECTIVE = 0x00800,
+		PROPF_PERSPECTIVE0 = 0x01000,
+		PROPF_FLOATPART = 0x02000,
+		PROPF_SMASH = 0x04000,
+		PROPF_FOUNTAIN = 0x08000,
+		PROPF_FLOAT = 0x10000,
+		PROPF_STACK = 0x20000,
+		PROPF_NOMODEL = 0x40000,
+		PROPF_NORADIUS = 0x80000,
+		PROPF_GRASS = 0x100000,
+		PROPF_NOANIM = 0x200000,
+		PROPF_NOENTITY = 0x400000,
+		PROPF_SAVE = 0x800000,
+		PROPF_NOSHADOW = 0x00040,
+		PROPF_PATHMAP = 0x00080,
+	};
+
+	inline constexpr int DAKEVENT_QUEUESIZE = 256;
+
+	enum AnimationEvent : int
+	{
+		DAKEVENT_FIGHT = 1,
+		DAKEVENT_EFX = 2,
+		DAKEVENT_AIMEDEFX = 3,
+		DAKEVENT_SMASH = 4,
+		DAKEVENT_THROW = 5,
+		DAKEVENT_STEAL = 6,
+		DAKEVENT_SPELLCOLLIDE = 7,
+		DAKEVENT_BASEEFX = 20,
+		DAKEVENT_SWTRAILSTART = 40,
+		DAKEVENT_SWTRAILEND = 41,
+		DAKEVENT_BONEEMITEND = 43,
+		DAKEVENT_SFX = 50,
+		DAKEVENT_NEWATTACH = 60,
+	};
+
+	enum AnimationCue : int
+	{
+		ANIMCUE_WALK = 0,
+		ANIMCUE_RUN = 1,
+		ANIMCUE_BACKWALK = 2,
+		ANIMCUE_RUNRIGHT = 3,
+		ANIMCUE_RUNLEFT = 4,
+		ANIMCUE_LAND = 5,
+		ANIMCUE_FLAP = 6,
+		ANIMCUE_COMBATWALK = 7,
+		ANIMCUE_STEPRIGHT = 8,
+		ANIMCUE_STEPLEFT = 9,
+		ANIMCUE_COMBATBACKWALK = 10,
+		ANIMCUE_WADE = 11,
+	};
+
+	// events.h
+	#pragma pack(push, 1)
+	struct Switch
+	{
+		int32_t object;
+		int32_t link;
+		int16_t stateIndex;
+		int16_t sound;
+		int16_t key;
+		int16_t unlocked;
+		int8_t isBsp;
+		uint8_t flags;
+		uint8_t enabled;
+		char state;
+		uint8_t once;
+	};
+	static_assert(sizeof(Switch) == 0x15);
+
+	struct SpecialRec
+	{
+		int16_t stateIndex;
+		int16_t bsp;
+		int16_t trigger;
+		char kind;
+		uint8_t enabled;
+		uint8_t lastState;
+		uint8_t once;
+		int32_t values[4];
+	};
+	static_assert(sizeof(SpecialRec) == 0x1A);
+
+	struct BoundRec
+	{
+		int16_t stateIndex;
+		int16_t bsp;
+		int16_t trigger;
+		char enabled;
+		char occupants;
+		char once;
+		char kind;
+		vector3 minimum;
+		vector3 maximum;
+		int32_t object;
+	};
+	static_assert(sizeof(BoundRec) == 0x26);
+
+	#pragma pack(pop)
+
+	// events.h
+	#pragma pack(push, 4)
+	struct TriggerRec
+	{
+		char eventName[40];
+		uint32_t address;
+		int16_t declaration;
+		int16_t stateIndex;
+		char enabled;
+		char lastState;
+		char once;
+		uint8_t data_count;
+		char mode;
+		int32_t operands[32];
+	};
+	static_assert(sizeof(TriggerRec) == 0xB8);
+
+	struct QEvent
+	{
+		int32_t pc;
+		int32_t* edata;
+		int32_t delay;
+		uint8_t unk00C[12];
+		uint8_t active;
+		uint8_t started;
+		int16_t player;
+	};
+	static_assert(sizeof(QEvent) == 0x1C);
+
+	struct Fountain
+	{
+		int32_t object;
+		uint32_t effects;
+		int16_t unk008;
+		int16_t power;
+		int32_t delay;
+		int32_t wait[8];
+	};
+	static_assert(sizeof(Fountain) == 0x30);
+
+	struct PropAnimation
+	{
+		int32_t object;
+		int16_t sequence;
+		int16_t speed;
+		uint16_t flags;
+		uint16_t reserved;
+		dl_object_t* graph;
+		vector3 destination;
+		float radius;
+		float angle;
+	};
+	static_assert(sizeof(PropAnimation) == 0x24);
+
+	struct Chessman
+	{
+		int32_t step;
+		int32_t square;
+	};
+	static_assert(sizeof(Chessman) == 0x8);
+
+	struct LightBeam
+	{
+		int32_t kind;
+		int32_t id;
+		vector3 start;
+		vector3 end;
+	};
+	static_assert(sizeof(LightBeam) == 0x20);
+
+	#pragma pack(pop)
+
+	// defanim.h
+	#pragma pack(push, 4)
+	struct DAKEvent
+	{
+		int32_t owner;
+		int32_t target;
+		int32_t type;
+		int32_t value;
+		uint32_t delay;
+		float parameter;
+		int32_t option;
+		int32_t extra;
+	};
+	static_assert(sizeof(DAKEvent) == 0x20);
+
+	#pragma pack(pop)
+
+	static_assert(offsetof(TriggerRec, operands) == 0x38);
+	static_assert(offsetof(QEvent, active) == 0x18);
+
+	// The interpreter strips EV_QUEUED before dispatch. Preserve unknown opcodes.
+	constexpr uint32_t BaseOpcode(uint32_t op)
+	{
+		return op & ~static_cast<uint32_t>(EV_QUEUED);
+	}
+
+	constexpr bool IsQueued(uint32_t op)
+	{
+		return (op & EV_QUEUED) != 0;
+	}
+}
+
+namespace DLords::NpcScript
+{
+	enum Command : int
+	{
+		NPCCMD_END = 1,
+		NPCCMD_IF = 3,
+		NPCCMD_IFNOT = 4,
+		NPCCMD_GOTO = 7,
+		NPCCMD_MSG = 8,
+		NPCCMD_QA = 9,
+		NPCCMD_ONREPLY = 10,
+		NPCCMD_SETFLAG = 11,
+		NPCCMD_GIVEITEM = 12,
+		NPCCMD_TAKEITEM = 13,
+		NPCCMD_GIVEGOLD = 14,
+		NPCCMD_TAKEGOLD = 15,
+		NPCCMD_ATTACK = 20,
+		NPCCMD_EXIT = 21,
+		NPCCMD_ONACT = 24,
+		NPCCMD_SETNPCFLAG = 25,
+		NPCCMD_SETPFLAG = 26,
+		NPCCMD_SETWFLAG = 27,
+		NPCCMD_SETPCDATA = 28,
+		NPCCMD_SETPCFLAG = 29,
+		NPCCMD_ADDRATING = 30,
+		NPCCMD_ADDPCRATING = 31,
+		NPCCMD_TALKKEY = 32,
+		NPCCMD_DELAY = 33,
+		NPCCMD_VANISH = 34,
+		NPCCMD_GROUPSETPFLAG = 35,
+		NPCCMD_KILLLOCQ = 36,
+		NPCCMD_DESTNAV = 37,
+		NPCCMD_SETMODE = 38,
+		NPCCMD_IGNORE = 39,
+		NPCCMD_SETPCVALUE = 40,
+		NPCCMD_PASSIVE = 41,
+		NPCCMD_CASTSPELL = 42,
+		NPCCMD_FIGHTFOE = 43,
+		NPCCMD_FINDTARGET = 44,
+		NPCCMD_ONEXPRGOTO = 45,
+		NPCCMD_ADDFLAG = 47,
+		NPCCMD_SUBFLAG = 48,
+		NPCCMD_GIVESTOCK = 49,
+		NPCCMD_SAFETALK = 50,
+		NPCCMD_KILLMSGQ = 51,
+		NPCCMD_SUICIDE = 52,
+		NPCCMD_SETNPCPFLAG = 53,
+		NPCCMD_GROUPSETNPCPFLAG = 54,
+		NPCCMD_SETQFLAG = 55,
+		NPCCMD_ADDQFLAG = 56,
+		NPCCMD_SUBQFLAG = 57,
+		NPCCMD_TRADEFLAG = 58,
+		NPCCMD_TRADEPC = 59,
+		NPCCMD_WANTITEM = 60,
+		NPCCMD_ENCRANGE = 61,
+		NPCCMD_BYERANGE = 62,
+		NPCCMD_GOODBYE = 63,
+		NPCCMD_PARTYSETPFLAG = 64,
+		NPCCMD_QFLAGSETPFLAG = 65,
+		NPCCMD_GROUPTAKEITEM = 66,
+		NPCCMD_EXPBONUS = 67,
+		NPCCMD_VULNERABLE = 69,
+		NPCCMD_GROUPTAKEGOLD = 70,
+		NPCCMD_SETMBITS = 71,
+		NPCCMD_TALKMODE = 72,
+		NPCCMD_UNUSED73 = 73,
+		NPCCMD_UNUSED74 = 74,
+		NPCCMD_UNUSED75 = 75,
+		NPCCMD_TRAPPROP = 76,
+		NPCCMD_PAGEMSG = 77,
+		NPCCMD_SETBUFFER = 78,
+		NPCCMD_ADDBUFFER = 79,
+		NPCCMD_BUFFERMSG = 80,
+		NPCCMD_ADDLEXIOP = 81,
+		NPCCMD_CLEARLEXIOP = 82,
+		NPCCMD_CLEARLEXIOPS = 83,
+		NPCCMD_SETLEXIOP = 84,
+		NPCCMD_ADDTRAINOP = 85,
+		NPCCMD_REMOVETRAINOP = 86,
+		NPCCMD_CLEARTRAINOPS = 87,
+		NPCCMD_TRAINPC = 88,
+		NPCCMD_POSSESS = 89,
+		NPCCMD_FACEYAW = 90,
+		NPCCMD_GREET = 91,
+		NPCCMD_ADDKEY = 92,
+		NPCCMD_HURRY = 93,
+		NPCCMD_SETANIM = 94,
+		NPCCMD_JAIL = 95,
+		NPCCMD_CLEARDIALOG = 96,
+		NPCCMD_QANOW = 97,
+		NPCCMD_STARTWTIMER = 98,
+		NPCCMD_SETNPCGLOBALFLAG = 99,
+		NPCCMD_ADDNPCGLOBALFLAG = 100,
+		NPCCMD_SUBNPCGLOBALFLAG = 101,
+		NPCCMD_QUESTLOG = 102,
+		NPCCMD_MAPTAG = 103,
+		NPCCMD_RUN = 104,
+		NPCCMD_SETBFLAG = 105,
+		NPCCMD_EQUIP = 106,
+		NPCCMD_TELEPORT = 107,
+		NPCCMD_EFFECT = 108,
+		NPCCMD_SOUND = 109,
+		NPCCMD_SETDEST = 110,
+		NPCCMD_FADE = 111,
+		NPCCMD_DROPITEM = 112,
+		NPCCMD_SETYAW = 113,
+		NPCCMD_SETTIMER = 114,
+		NPCCMD_SETCFLAG = 115,
+		NPCCMD_ADDCFLAG = 116,
+		NPCCMD_SUBCFLAG = 117,
+		NPCCMD_OPENCLASS = 118,
+		NPCCMD_LOCKCLASS = 119,
+		NPCCMD_MOVABLE = 120,
+		NPCCMD_ITEMMSG = 121,
+		NPCCMD_TEXTMSG = 122,
+		NPCCMD_HERALDRY = 123,
+		NPCCMD_FLY = 124,
+	};
+
+	enum Expression : int
+	{
+		EXPR_FLAG = 0,
+		EXPR_RANDOM = 1,
+		EXPR_GENDER = 2,
+		EXPR_CLAN = 3,
+		EXPR_ROLE = 4,
+		EXPR_ALIGNMENT = 5,
+		EXPR_STATUS = 6,
+		EXPR_NPCSTATUS = 7,
+		EXPR_NPCFLAG = 8,
+		EXPR_PFLAG = 9,
+		EXPR_WFLAG = 10,
+		EXPR_HAVEITEM = 11,
+		EXPR_NOITEM = 12,
+		EXPR_GOLD = 13,
+		EXPR_ACTITEM = 14,
+		EXPR_ACTGOLD = 15,
+		EXPR_PCFLAG = 16,
+		EXPR_RATING = 17,
+		EXPR_PCRATING = 18,
+		EXPR_ATDEST = 19,
+		EXPR_PCLINK = 20,
+		EXPR_MYMODE = 21,
+		EXPR_MYTARGET = 22,
+		EXPR_TARGETISPC = 23,
+		EXPR_TARGETRANGE = 24,
+		EXPR_LOSTHP = 25,
+		EXPR_HP = 26,
+		EXPR_MAXHP = 27,
+		EXPR_WEAPONRANGE = 28,
+		EXPR_PCVALUE = 29,
+		EXPR_INVENTORY = 30,
+		EXPR_PARTYHAVEITEM = 31,
+		EXPR_NPCPFLAG = 32,
+		EXPR_QFLAG = 33,
+		EXPR_PARTYQFLAG = 34,
+		EXPR_HASTRAIT = 35,
+		EXPR_MBITS = 36,
+		EXPR_UNUSED37 = 37,
+		EXPR_UNUSED38 = 38,
+		EXPR_UNUSED39 = 39,
+		EXPR_INCOMBAT = 40,
+		EXPR_POSSESSED = 41,
+		EXPR_NAVAWAY = 42,
+		EXPR_WTIMER = 43,
+		EXPR_NPCGLOBALFLAG = 44,
+		EXPR_TERRAINTAG = 45,
+		EXPR_PARTYINAREA = 46,
+		EXPR_PCRANGE = 47,
+		EXPR_TIMER = 48,
+		EXPR_CFLAG = 49,
+		EXPR_EXROLE = 50,
+		EXPR_CANROLE = 51,
+		EXPR_BFLAG = 52,
+		EXPR_MAKECODE = 53,
+		EXPR_PLACEDIGIT = 54,
+		EXPR_CODEERRORS = 55,
+		EXPR_GETDIGIT = 56,
+	};
+
+	enum OperandType : int
+	{
+		DATATYPE_CONST = 0,
+		DATATYPE_EXPR = 1,
+	};
+
+	enum Subject : int
+	{
+		NPCWHO_PC = -1,
+		NPCWHO_SELF = -2,
+		NPCWHO_TARGET = -3,
+	};
+
+	enum Comparison : int
+	{
+		IF_EQUAL = 0,
+		IF_NOT = 1,
+		IF_LESS = 2,
+		IF_GREATER = 3,
+	};
+
+	enum PlayerChange : int
+	{
+		PCDATA_HP = 1,
+		PCDATA_MAXHP = 2,
+		PCDATA_ADDABILITY = 3,
+		PCDATA_SUBABILITY = 4,
+		PCDATA_ADDTRAIT = 5,
+		PCDATA_SUBTRAIT = 6,
+		PCDATA_ADDSPELL = 7,
+		PCDATA_SUBSPELL = 8,
+		PCDATA_ADDSKILL = 9,
+		PCDATA_POISON = 10,
+	};
+
+	enum State : int
+	{
+		NPCSTATE_EXIT = 1,
+		NPCSTATE_VANISH = 2,
+	};
+}
