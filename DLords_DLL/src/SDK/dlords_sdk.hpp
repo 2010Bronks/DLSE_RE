@@ -17,6 +17,7 @@
 #include "BaseModel.hpp"
 #include "Game/WorldRecords.hpp"
 #include "Game/Script.hpp"
+#include "Game/SceneTable.hpp"
 
 enum ELangToken : char
 {

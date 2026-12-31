@@ -13,9 +13,14 @@ if errorlevel 1 goto failed
 :check
 where cl.exe >nul 2>nul || goto missing
 set "src=DLords_DLL\src"
+if not exist "build\checks" mkdir "build\checks"
 cl /nologo /Zs /EHsc /std:c++latest /DWIN32 /D_CRT_SECURE_NO_WARNINGS /I"%src%" /I"%src%\Callbacks" /I"%src%\ImGui\public" /I"%src%\HDE\public" tests\EntityLayout.cpp tests\NetLayout.cpp tests\WorldLayout.cpp tests\SteamChecks.cpp
 if errorlevel 1 goto failed
-echo Win32 layout checks passed.
+cl /nologo /EHsc /std:c++17 /Fo"build\checks\SceneTable.obj" /Fe"build\checks\SceneTable.exe" tests\SceneTable.cpp
+if errorlevel 1 goto failed
+"build\checks\SceneTable.exe"
+if errorlevel 1 goto failed
+echo Win32 layout checks and scene tests passed.
 set "result=0"
 goto finish
 :missing
