@@ -214,22 +214,12 @@ namespace Game
 	static GetCameraMovement_t pfnGetCameraMovement = nullptr;
 
 	static int* s_pRandomSeed = nullptr;
-	static int* s_pLcgMultiplier = nullptr;
-
 	int *GetRandomSeed()
 	{
 		if (!s_pRandomSeed)
 			return nullptr;
 
 		return s_pRandomSeed;
-	}
-
-	int *GetRandomLcgMul()
-	{
-		if (!s_pLcgMultiplier)
-			return nullptr;
-
-		return s_pLcgMultiplier;
 	}
 
 	float GetFrametime()
@@ -321,7 +311,6 @@ namespace Game
 			LOG_DBG_WARNING("[Game::GetCameraMovement] Could not find signature!");
 
 		CREATE_GES("A3 ?? ?? ?? ?? C1 E8 10 0F AF 44 24 08 C1 E8 10 89 44 24 04 5A 8B 04 24 05 80 70 00 00", s_pRandomSeed, 1);
-		CREATE_GES("BA ?? ?? ?? ?? F7 EA A3 ?? ?? ?? ?? C1 E8 10 0F AF 44 24 08 C1 E8 10 89 44 24 04 5A 8B 04 24 05 80 70 00 00", s_pLcgMultiplier, 1);
 	}
 }
 

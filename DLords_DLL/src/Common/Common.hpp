@@ -33,7 +33,6 @@ namespace Game
 	using GetCameraMovement_t = CCameraMovement * (__stdcall*)();
 
 	extern int *GetRandomSeed();
-	extern int *GetRandomLcgMul();
 
 	extern float GetFrametime();
 	extern int GetFrametimeMs();

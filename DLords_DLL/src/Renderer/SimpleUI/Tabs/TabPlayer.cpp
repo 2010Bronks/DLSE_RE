@@ -140,11 +140,9 @@ static void TabElements()
 
 		if (ImGui::Button("Re-roll"))
 		{
-			int rar = 0;
-			if (auto pPly = GetLocalPlayer())
-				rar = Item::RollRarityMod(level == 0 ? pPly->GetData()->iLevel32 : level);
-			else
-				rar = Item::RollRarityMod(level);
+			auto pPly = GetLocalPlayer();
+			auto pData = pPly ? pPly->GetData() : nullptr;
+			int rar = Item::RollRarityMod(level == 0 && pData ? pData->iLevel16 : level);
 
 			Item::Item_InitFromIdx(pSlot, pSlot->itemIdx, 0);
 			Item::Item_FormatModRarity(pSlot, rar);

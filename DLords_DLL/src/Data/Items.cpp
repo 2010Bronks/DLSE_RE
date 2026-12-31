@@ -274,19 +274,14 @@ namespace Item
 	int RollRarityMod(int level)
 	{
 		auto pRnd = Game::GetRandomSeed();
-		auto pLcg = Game::GetRandomLcgMul();
-		if (!pRnd || !pLcg)
+		if (!pRnd)
 			return 0;
 
-		// Roll rarity
-		*pRnd *= *pLcg;
-		int v24 = (3 * HIWORD(*pRnd)) >> 16;
-
-		int v25 = level / 5 + v24 - 1;
-		if (v25 < 1)
-			v25 = 1;
-
-		return v25;
+		// Match the low 32 bits of the game's integer multiply without signed overflow.
+		uint32_t seed = static_cast<uint32_t>(*pRnd);
+		const int roll = ModifierLevel(level, seed);
+		*pRnd = static_cast<int32_t>(seed);
+		return roll;
 	}
 
 	static dl_object_t* __fastcall CreateItem(int itemIdx, vector3* pos, vector3* rot)
@@ -412,7 +407,7 @@ namespace Item
 
 		int rar = 0; 
 		if (auto pPly = GetLocalPlayer())
-			rar = RollRarityMod(level == 0 ? pPly->GetData()->iLevel32 : level);
+			rar = RollRarityMod(level == 0 ? pPly->GetData()->iLevel16 : level);
 		else
 			rar = RollRarityMod(level);
 

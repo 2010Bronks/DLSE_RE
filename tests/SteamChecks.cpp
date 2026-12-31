@@ -41,3 +41,14 @@ namespace
 	static_assert(CheckSpellIds());
 	static_assert(CheckObjectIds());
 }
+
+static constexpr bool CheckModifierLevel()
+{
+	uint32_t seed = 0xFFFFFFFFu;
+	if (Item::ModifierLevel(20, seed) != 5 || seed != 0xFE20A1F3u)
+		return false;
+
+	seed = 0;
+	return Item::ModifierLevel(1, seed) == 1;
+}
+static_assert(CheckModifierLevel());

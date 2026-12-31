@@ -1005,6 +1005,15 @@ namespace ItemInfo
 
 namespace Item
 {
+	// treasure.c uses one Random(3) draw, then clamps the modifier level.
+	inline constexpr int ModifierLevel(int level, uint32_t& seed)
+	{
+		seed *= 0x01DF5E0Du;	// immediate multiplier in Steam random.h
+		const int draw = static_cast<int>(((seed >> 16) * 3u) >> 16);
+		const int result = level / 5 + draw - 1;
+		return result < 1 ? 1 : result;
+	}
+
 	int RollRarityMod(int level = 0);
 
 	bool AddToPlayer(dl_player_t* pPly, uint32_t itemId, uint32_t count, int32_t slotId = -1);
