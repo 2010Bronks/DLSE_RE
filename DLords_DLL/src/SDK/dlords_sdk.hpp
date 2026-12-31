@@ -110,7 +110,8 @@ namespace DLords::Granny
 	constexpr auto ITEMMDL_NUMOF = 1216;
 	constexpr auto DAKGRANNY_MAX_ITEMMODELS = 1240;
 	constexpr auto DAKModelAnimInfo_MAX_FILENAME = 64;
-	constexpr auto DAKGRANNY_MAX_MODEL_INDEX = 2072;
+	constexpr auto DAKGRANNY_MAX_MODELINFO = 2074;
+	constexpr auto DAKGRANNY_MAX_MODEL_INDEX = DAKGRANNY_MAX_MODELINFO - 1;
 }
 
 namespace DLords::Entity

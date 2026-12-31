@@ -13,7 +13,7 @@ if errorlevel 1 goto failed
 :check
 where cl.exe >nul 2>nul || goto missing
 set "src=DLords_DLL\src"
-cl /nologo /Zs /EHsc /std:c++latest /DWIN32 /D_CRT_SECURE_NO_WARNINGS /I"%src%" /I"%src%\Callbacks" /I"%src%\ImGui\public" /I"%src%\HDE\public" tests\EntityLayout.cpp tests\NetLayout.cpp tests\SteamChecks.cpp
+cl /nologo /Zs /EHsc /std:c++latest /DWIN32 /D_CRT_SECURE_NO_WARNINGS /I"%src%" /I"%src%\Callbacks" /I"%src%\ImGui\public" /I"%src%\HDE\public" tests\EntityLayout.cpp tests\NetLayout.cpp tests\WorldLayout.cpp tests\SteamChecks.cpp
 if errorlevel 1 goto failed
 echo Win32 layout checks passed.
 set "result=0"
