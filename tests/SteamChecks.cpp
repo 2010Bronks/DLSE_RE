@@ -56,3 +56,10 @@ static constexpr bool CheckModifierLevel()
 	return Item::ModifierLevel(1, seed) == 1;
 }
 static_assert(CheckModifierLevel());
+
+static_assert(GIANT_STONE_SLEDGE_206 == 206);
+static_assert(SHADOW_STONE_209 == 209);
+static_assert(ATHENA_BASH_210 == 210);
+static_assert(SHADOWSLAYER_214 == 214);
+static_assert(CRYPT_DAGGER_445 == 445);
+static_assert(SNEAK_955 == 955);
