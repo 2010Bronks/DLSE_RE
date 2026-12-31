@@ -36,12 +36,17 @@ namespace GameDebug
 
 	static void LOG_DEBUG(const char* fmt, ...)
 	{
-		char buf[1024];
+		if (!fmt || !pfnLOG_DEBUG)
+			return;
+
+		char buf[1024]{};
 		va_list ArgList;
 
 		va_start(ArgList, fmt);
-		vsprintf(buf, fmt, ArgList);
+		const auto written = std::vsnprintf(buf, sizeof(buf), fmt, ArgList);
 		va_end(ArgList);
+		if (written < 0)
+			return;
 
 		pfnLOG_DEBUG("%s", buf);
 
@@ -172,7 +177,7 @@ namespace MonRec
 
 	size_t GetMonCount()
 	{
-		if (!pMonIDCnt)
+		if (!pMonIDCnt || *pMonIDCnt <= 0 || *pMonIDCnt > DLords::DEEP6::MAX_MONRECS)
 			return 0;
 
 		return static_cast<size_t>(*pMonIDCnt);
@@ -269,7 +274,7 @@ namespace Game
 		if (!s_pRaces)
 			return std::to_string(id);
 
-		if (id >= s_pRacesCnt)
+		if (id >= s_pRacesCnt || !s_pRaces[id])
 			return std::to_string(id);
 
 		return s_pRaces[id];
@@ -280,7 +285,7 @@ namespace Game
 		if (!s_pClasses)
 			return std::to_string(id);
 
-		if (id >= s_pClassesCnt)
+		if (id >= s_pClassesCnt || !s_pClasses[id])
 			return std::to_string(id);
 
 		return s_pClasses[id];
@@ -296,7 +301,7 @@ namespace Game
 
 	std::string GetGameNameVer()
 	{
-		if (!s_pGameNameVer)
+		if (!s_pGameNameVer || !*s_pGameNameVer)
 			return "<undefined>";
 
 		return *s_pGameNameVer;
