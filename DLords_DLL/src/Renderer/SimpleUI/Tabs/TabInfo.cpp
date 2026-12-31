@@ -54,10 +54,13 @@ static void TabElements()
 		if (auto pItems = ItemInfo::GetList())
 		{
 			LOG("========= LOGGING ITEMS =========");
-			for (auto i = 0u; i < itemCount; i++)
+			for (auto i = 1u; i <= itemCount; i++)
 			{
 				auto& pItem = pItems[i];
-				LOG("[{}] {}: [{}] [{}]", i, pItem.name, pItem.GetTypeStr(), pItem.GetTypeData());
+				if (!ItemInfo::IsDefined(i, pItem))
+					continue;
+
+				LOG("[{}] {}: [{}] [{}]", i, RecordName(pItem.name), pItem.GetTypeStr(), pItem.GetTypeData());
 			}
 			LOG("============= DONE ==============");
 		}

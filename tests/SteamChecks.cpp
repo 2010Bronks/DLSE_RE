@@ -42,6 +42,10 @@ namespace
 	static_assert(CheckObjectIds());
 }
 
+static_assert(ItemInfo::IsStockGap(18) && ItemInfo::IsStockGap(25));
+static_assert(!ItemInfo::IsStockGap(17) && !ItemInfo::IsStockGap(26));
+static_assert(ItemInfo::IsStockGap(59) && !ItemInfo::IsStockGap(955));
+
 static constexpr bool CheckModifierLevel()
 {
 	uint32_t seed = 0xFFFFFFFFu;

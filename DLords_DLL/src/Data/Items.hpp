@@ -998,6 +998,19 @@ public:
 
 namespace ItemInfo
 {
+	// pcmkitem.c MakeItems returns the last index. Nine entries are unused.
+	inline constexpr bool IsStockGap(size_t id)
+	{
+		return (id >= 18 && id <= 25) || id == 59;
+	}
+
+	inline bool IsDefined(size_t id, const dl_item_info_t& item)
+	{
+		// Preserve custom definitions installed in the unused slots.
+		return id != 0 && (!IsStockGap(id) || item.name[0] || static_cast<int>(item.curType) ||
+			item.model || item.icon || item.useAction);
+	}
+
 	size_t GetCount();
 	dl_item_info_t* GetList();
 	dl_item_info_t* Get(size_t idx);

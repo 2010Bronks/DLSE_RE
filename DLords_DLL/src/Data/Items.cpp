@@ -1,6 +1,6 @@
 #include "precompiled.hpp"
 
-static size_t* s_pItemInfoCount = nullptr;
+static int32_t* s_pItemInfoCount = nullptr;
 static dl_item_info_t* s_pItemInfoList = nullptr;
 
 CItemHelper::CItemHelper(dl_item_t* pItem) :
@@ -200,7 +200,10 @@ namespace ItemInfo
 		if (!s_pItemInfoCount)
 			return 0;
 
-		return *s_pItemInfoCount;
+		// gNumItems is the inclusive last ID. Item[MAX_ITEMS] reserves index 0.
+		constexpr int32_t capacity = 1024;
+		const int32_t count = *s_pItemInfoCount;
+		return count > 0 && count < capacity ? static_cast<size_t>(count) : 0;
 	}
 
 	dl_item_info_t* GetList()
@@ -224,7 +227,7 @@ namespace ItemInfo
 		if (!pList)
 			return nullptr;
 
-		return &pList[idx];
+		return IsDefined(idx, pList[idx]) ? &pList[idx] : nullptr;
 	}
 }
 
@@ -353,7 +356,7 @@ namespace Item
 			return false;
 		}
 
-		if (itemId == 0 || itemId > itemsCount)
+		if (!count || !ItemInfo::Get(itemId))
 		{
 			LOG_ERROR("[Item::AddToPlayer] Invalid item id[{}].", itemId);
 			return false;
@@ -396,7 +399,7 @@ namespace Item
 			return false;
 		}
 
-		if (itemId == 0 || itemId > ItemInfo::GetCount())
+		if (!ItemInfo::Get(itemId))
 		{
 			LOG_ERROR("[Item::SpawnInWorld] Invalid itemId[{}].", itemId);
 			return false;

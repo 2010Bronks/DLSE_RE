@@ -1,4 +1,5 @@
 #include "precompiled.hpp"
+#include <cstdio>
 
 extern CSimpleUI gSimpleUI;
 
@@ -71,22 +72,28 @@ static dl_item_t* GetInvSlot(int page, int slot)
 	return &pInv->slot[slot];
 }
 
+// MakeItems returns the last valid ID. The list box uses zero-based rows.
+static int ItemIdFromRow(int row)
+{
+	if (row < 0 || static_cast<size_t>(row) >= ItemInfo::GetCount())
+		return 0;
+
+	return row + 1;
+}
+
 static bool ItemsGetter(void* data, int idx, const char** out_text)
 {
-	auto pData = reinterpret_cast<dl_item_info_t*>(data);
-	if (!pData)
+	auto pData = static_cast<const dl_item_info_t*>(data);
+	const int id = ItemIdFromRow(idx);
+	if (!pData || !out_text || !id)
 		return false;
 
-	if (idx < 0 || idx > ItemInfo::GetCount())
-		return false;
-
-	const auto& item = pData[idx];
-	if (strlen(item.name) == 0)
-		return false;
-
-	if (out_text)
-		*out_text = item.name;
-
+	const auto& item = pData[id];
+	static char label[64];
+	const char* fallback = ItemInfo::IsDefined(id, item) ? "(unnamed)" : "(unused)";
+	std::snprintf(label, sizeof(label), "[%d] %.*s", id,
+		static_cast<int>(sizeof(item.name)), item.name[0] ? item.name : fallback);
+	*out_text = label;
 	return true;
 }
 
@@ -94,7 +101,7 @@ extern bool gbGravityDisabled;
 
 static int invPage = 0;
 static int slot = 0;
-static int iCurItem = 0;
+static int itemRow = 0;
 static void TabElements()
 {
 	SimpleUI::Checkbox("GodMode##Player", &gbGodMode);
@@ -234,26 +241,19 @@ static void TabElements()
 		auto count = ItemInfo::GetCount();
 		if (count > 0)
 		{
-			if (ImGui::ListBox("All Items", &iCurItem, ItemsGetter, pItemsList, count))
-			{
-				//if (auto pSlot = GetInvSlot(invPage, slot))
-				//{
-				//	if (auto pSelItem = ItemInfo::Get(iCurItem))
-				//	{
-				//		pSlot->itemIdx = iCurItem + 1;
-				//		CItemHelper(pSlot).CopyFromInfo(pSelItem);
-				//	}
-				//}
-			}
+			if (itemRow < 0 || static_cast<size_t>(itemRow) >= count)
+				itemRow = 0;
 
-			if (ImGui::Button("Add item"))
+			ImGui::ListBox("All Items", &itemRow, ItemsGetter, pItemsList, static_cast<int>(count));
+			const int itemId = ItemIdFromRow(itemRow);
+			auto pLocal = GetLocalPlayer();
+			if (ItemInfo::Get(itemId) && pLocal && pLocal->IsValid() && pLocal->GetData())
 			{
-				Item::AddToPlayer(GetLocalPlayer()->GetData(), iCurItem, 1);
-			}
+				if (ImGui::Button("Add item"))
+					Item::AddToPlayer(pLocal->GetData(), itemId, 1);
 
-			if (ImGui::Button("Spawn item"))
-			{
-				Item::SpawnInWorld(iCurItem);
+				if (ImGui::Button("Spawn item"))
+					Item::SpawnInWorld(itemId);
 			}
 		}
 	}
