@@ -40,6 +40,24 @@ namespace
 	static_assert(Spells::SpellCount == 145);
 	static_assert(CheckSpellIds());
 	static_assert(CheckObjectIds());
+
+	using namespace DLords::Events;
+	static_assert(BaseOpcode(EV_GOTO | EV_QUEUED) == EV_GOTO);
+	static_assert(BaseOpcode(0xFFFF) == 0x7FFF);
+	static_assert(IsQueued(EV_END | EV_QUEUED));
+	static_assert(!IsQueued(EV_END));
+
+	static_assert(DLords::World::DefinitionNumber(0x33323150u) == 123);
+	static_assert(DLords::World::DefinitionNumber(0x30413050u) == -1);
+
+	using DLords::Files::ContainsEntry;
+	static_assert(ContainsEntry(32, { 8, 24 }));
+	static_assert(ContainsEntry(32, { 32, 0 }));
+	static_assert(!ContainsEntry(32, { -1, 1 }));
+	static_assert(!ContainsEntry(32, { 0, -1 }));
+	static_assert(!ContainsEntry(32, { 33, 0 }));
+	static_assert(!ContainsEntry(32, { 8, 25 }));
+	static_assert(!ContainsEntry(32, { 0x7FFFFFFF, 0x7FFFFFFF }));
 }
 
 static_assert(ItemInfo::IsStockGap(18) && ItemInfo::IsStockGap(25));

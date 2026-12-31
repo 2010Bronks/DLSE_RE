@@ -222,6 +222,12 @@
     <ClInclude Include="..\src\SDK\Game\NetRecords.hpp">
       <Filter>src\SDK\Game</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\SDK\Game\Script.hpp">
+      <Filter>src\SDK\Game</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\SDK\Game\WorldRecords.hpp">
+      <Filter>src\SDK\Game</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\SDK\Game\GameRenderer.hpp">
       <Filter>src\SDK\Game</Filter>
     </ClInclude>

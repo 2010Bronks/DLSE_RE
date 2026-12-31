@@ -15,6 +15,8 @@
 #include "Game/Effects.hpp"
 #include "Game/BSP.hpp"
 #include "BaseModel.hpp"
+#include "Game/WorldRecords.hpp"
+#include "Game/Script.hpp"
 
 enum ELangToken : char
 {
@@ -89,11 +91,13 @@ namespace DLords::DEEP6
 	constexpr auto MAX_TRIGGERS = 512;
 	constexpr auto MAX_BOUNDAREAS = 280;
 	constexpr auto MAX_SPECIALS = 128;
-	constexpr auto MAX_SWITCHES = 255;
+	constexpr auto MAX_SWITCHES = 256;
 	constexpr auto MAX_TRAPS = 256;
 
 	constexpr auto MAX_WORLDOBJECTS = 4096;
 	constexpr auto MAX_TERRAIN_BSPS = 16;
+	constexpr auto MAX_ROSTER = 15;
+	constexpr auto MAX_MISSILES = 256;
 	constexpr auto MAX_MONRECS = 256;
 
 	constexpr auto MAX_COMMANDLINE_ARGS = 32;
@@ -120,21 +124,33 @@ namespace DLords::Entity
 	constexpr auto MAX_MONSTER = 240;
 }
 
+// pccreate.c, view over adjacent Steam globals starting at rosterHead.
+// Only the first 0x78 bytes are the on-disk RosterHeader.
 struct roster_data_t
 {
-	int unk1[15];
-	int unk2[15];
-	int count;
-	int unk3[6];
-	int unk4[6];
-	int unk5[10];
-	int unk6[17];
-	FILE* pFile;
-	int unk8[15];
-	int unk9[6];
-	int unk10[6];
-	int unk11[6];
+	uint32_t offset[15];
+	int32_t status[15];
+	int32_t count;
+	uint8_t pad07C[4];
+	int32_t createBonus[6];
+	uint8_t pad098[8];
+	int32_t pendingAbilityPoints[6];
+	uint8_t pad0B8[8];
+	char traitOfferList[40];
+	uint8_t pad0E8[24];
+	int32_t createBtnState[6];
+	int32_t rosterFd;
+	uint8_t pad11C[4];
+	int32_t pcList[15];
+	uint8_t pad15C[4];
+	int32_t heraldCombatStat[6];
+	uint8_t reserved178[40];
 };
+static_assert(offsetof(roster_data_t, count) == 0x78);
+static_assert(offsetof(roster_data_t, pendingAbilityPoints) == 0xA0);
+static_assert(offsetof(roster_data_t, rosterFd) == 0x118);
+static_assert(offsetof(roster_data_t, pcList) == 0x120);
+static_assert(offsetof(roster_data_t, heraldCombatStat) == 0x160);
 static constexpr auto roster_data_t_size = sizeof(roster_data_t);
 static_assert(roster_data_t_size == 416);
 
@@ -145,6 +161,7 @@ struct mouse_param_t
 	int mouse_accel;
 };
 
+// Legacy view. The full MoonBridge record is DLords::World::MoonBridge.
 struct mb_data_t
 {
 	int iSpoke;
@@ -155,6 +172,7 @@ struct mb_data_t
 };
 static_assert(sizeof(mb_data_t) == 20);
 
+// Signature-derived view. Its base has not been tied to a specific Steam global.
 struct rnd_enc_t
 {
 	int a;
