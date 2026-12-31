@@ -1,4 +1,6 @@
 #pragma once
+#include <cstddef>
+#include <stdint.h>
 
 enum EPacketType
 {
@@ -528,6 +530,7 @@ enum EIR_Type : int16_t
 	EIR_Green = 3,
 	EIR_Blue = 4,
 	EIR_Violet = 5,
+	EIR_Unrolled = 6,	// RollItemModifiers input grade
 };
 
 enum EIRMod_Common : int16_t
@@ -597,8 +600,8 @@ enum EIRMod_Violet : int16_t
 
 struct dl_item_rarity_t
 {
-	int16_t type;
-	int16_t mod;
+	union { int16_t type; int16_t grade; };
+	union { int16_t mod; int16_t gradeLevel; };
 
 	EIR_Type& GetType()
 	{
@@ -631,6 +634,9 @@ struct dl_item_rarity_t
 			// nothing more
 			break;
 		}
+		case EIR_Unrolled:
+			buf = "[Unrolled]";
+			break;
 		case EIR_Trash:
 		{
 			buf = "[Trash]";
@@ -841,30 +847,46 @@ struct rnd_t
 	int16_t to_itemIdx;
 };
 
+static_assert(sizeof(rnd_t) == 4);
+
+// D6TRLIST.DAT, treasure.c. Ten inclusive ranges follow the fixed name.
 struct trlist_t
 {
-	rnd_t rnd[15];
+	char name[20];
+	rnd_t rnd[10];
 };
-static_assert(sizeof(trlist_t) == 60);
+static_assert(sizeof(trlist_t) == 0x3C);
+static_assert(offsetof(trlist_t, rnd) == 0x14);
+
+struct dl_item_dice_t
+{
+	int32_t count;
+	int32_t sides;
+	int32_t bonus;
+};
+static_assert(sizeof(dl_item_dice_t) == 12);
 
 struct dl_trtable_params_t
 {
-	int16_t diceCount;
-	int16_t param2;
-	int16_t diceSides;
-	int16_t param4;
-	int16_t baseSum;
-	int16_t param6;
+	union
+	{
+		dl_item_dice_t dice;
+		int32_t choices[3];	// treasure list IDs
+	};
 	int16_t primaryThreshold;
-	int16_t secondaryThreshold;
+	int16_t secondaryThreshold;	// added to primaryThreshold
 };
+static_assert(sizeof(dl_trtable_params_t) == 16);
 
 enum EDropType : int16_t
 {
 	eDT_Invalid = 0,
-	eDT_RollDice1 = 1,
-	eDT_RollDice2 = 2,
+	eDT_Gold = 1,
+	eDT_Item = 2,
 	eDT_TrList = 3,
+	eDT_Experience = 4,
+	eDT_RollDice1 = eDT_Gold,
+	eDT_RollDice2 = eDT_Item,
 };
 
 static const std::string EDropType_Str(EDropType num)
@@ -874,8 +896,9 @@ static const std::string EDropType_Str(EDropType num)
 	switch (num)
 	{
 		PACKET_NUM_CASE(eDT_Invalid);
-		PACKET_NUM_CASE(eDT_RollDice1);
-		PACKET_NUM_CASE(eDT_RollDice2);
+		PACKET_NUM_CASE(eDT_Gold);
+		PACKET_NUM_CASE(eDT_Item);
+		PACKET_NUM_CASE(eDT_Experience);
 		PACKET_NUM_CASE(eDT_TrList);
 	default: return std::format("#{}", (int)num);
 	}
@@ -889,38 +912,122 @@ struct dl_trtable_entry_t
 	dl_trtable_params_t params;
 };
 
+static_assert(sizeof(dl_trtable_entry_t) == 20);
+static_assert(offsetof(dl_trtable_entry_t, params) == 4);
+
 struct dl_trtable_t
 {
 	dl_trtable_entry_t entries[10];
 };
 static_assert(sizeof(dl_trtable_t) == 200);
 
+enum ETrapState : int16_t
+{
+	TRAPSTATE_OFF = 0,
+	TRAPSTATE_SET = 1,
+	TRAPSTATE_FIXED = 2,
+};
+
+enum ETrapFlags : int32_t
+{
+	TRAPF_CHEST = 0x01,
+};
+
+// Live Trap (events.h), distinct from an item slot.
 struct dl_trap_t
 {
-	int id;
-	int unk1;
-	int type;
-	int16_t unk3;
-	int16_t trTableId;
-	int16_t unk5;
-	int16_t unk6;
-	int16_t unk7;
-	int16_t unk8[3];
-	int16_t unk9[4];
+	union { int32_t object; int32_t id; };
+	int32_t kinds;
+	union { int32_t kind; int32_t type; };
+	int16_t active;
+	union { int16_t treasure; int16_t trTableId; };
+	int16_t stateIndex;
+	int16_t attempts;
+	int8_t difficulty;
+	uint8_t noForce;
+	uint8_t result[6];
+	int8_t noTrapChance;
+	int8_t monsterChance;
+	int16_t monster;
+	int32_t flags;
 };
-static_assert(sizeof(dl_trap_t) == 36);
+static_assert(sizeof(dl_trap_t) == 0x24);
+static_assert(offsetof(dl_trap_t, treasure) == 0xE);
+static_assert(offsetof(dl_trap_t, result) == 0x16);
+static_assert(offsetof(dl_trap_t, flags) == 0x20);
 
+enum EItemSlotFlags : uint16_t
+{
+	INV_EQUIPPED = 0x01,
+	INV_CURSED = 0x02,
+	INV_IDENTIFIED = 0x04,
+	INV_ENCHANTED = 0x08,
+	INV_INVOKED = 0x10,
+	INV_BLACKFIRE = 0x20,
+	INV_STEALONLY = 0x40,
+	INV_KATAL = 0x80,
+	INV_DUPLICATE = 0x100,
+	INV_DISABLED = 0x400,	// pcinvent.c
+};
+
+enum EItemDefinitionFlags : uint32_t
+{
+	ITEM_QUEST = 0x0001,
+	ITEM_KNOWN = 0x0002,
+	ITEM_STACK = 0x0010,
+	ITEM_2NDHAND = 0x0020,
+	ITEM_2HANDED = 0x0040,
+	ITEM_RETURNS = 0x0080,
+	ITEM_ATTACH = 0x0200,
+	ITEM_ROLLCHARGES = 0x0400,
+	ITEM_NOSELL = 0x0800,
+	ITEM_NOSTEAL = 0x1000,
+	ITEM_NOENCHANT = 0x2000,
+	ITEM_FULLSUIT = 0x4000,
+	ITEM_WIDE = 0x8000,
+	ITEM_EMITTER = 0x10000,
+	ITEM_NOAMMO = 0x20000,
+	ITEM_NODROP = 0x40000,
+	ITEM_SKINNED = 0x80000,
+	ITEM_EXPLODES = 0x100000,
+	ITEM_NOTUNIQUE = 0x200000,
+	ITEM_NODAMAGE = 0x400000,
+	ITEM_REFLECT = 0x800000,
+	ITEM_NOPICKUP = 0x1000000,
+	ITEM_FEMALE_ONLY = 0x2000000,
+	ITEM_RANDOM_DROP = 0x4000000,
+};
+
+enum EItemSpecialAttack : int16_t
+{
+	SATK_NONE = 0,
+	SATK_SLEEP = 1,
+	SATK_STUN = 2,
+	SATK_KNOCKOUT = 3,
+	SATK_PARALYZE = 4,
+	SATK_FEAR = 5,
+	SATK_BLIND = 6,
+	SATK_POISON = 7,
+	SATK_DISEASE = 8,
+	SATK_FREEZE = 9,
+	SATK_CONFUSE = 10,
+	SATK_VINES = 11,
+	SATK_STONE = 12,
+	SATK_CRITICAL = 13,
+	SATK_BREAK = 14,
+	SATK_BLEED = 15,
+};
+
+// ItemSlot (item.h). The 16-bit inventory flags are independent of ItemRec.
 struct dl_item_t
 {
-	int16_t itemIdx;
-	int16_t flags;
-	int32_t durability;
-	int32_t count;
-	float unk1;
-
-	int32_t maxCooldown;
-	int32_t curCooldown;
-
+	union { int16_t itemIdx; int16_t id; };
+	uint16_t flags;
+	union { int32_t charges; int32_t durability; };
+	union { int32_t quantity; int32_t count; };
+	union { float recharge; float unk1; };
+	union { uint32_t cooldownTime; int32_t maxCooldown; };
+	union { int32_t cooldown; int32_t curCooldown; };
 	dl_item_rarity_t rarity;
 	EIM_Type mod_type[5];
 	int16_t mod_value[5];
@@ -928,8 +1035,8 @@ struct dl_item_t
 	// clear cool down
 	__forceinline void ClearCD()
 	{
-		if (maxCooldown > 0 && curCooldown > 0)
-			curCooldown = 0;
+		if (cooldownTime > 0 && cooldown > 0)
+			cooldown = 0;
 	}
 
 	std::vector<std::string> FormatMods()
@@ -949,6 +1056,16 @@ struct dl_item_t
 };
 static_assert(sizeof(dl_item_t) == 0x30); // 48
 
+static_assert(sizeof(dl_item_rarity_t) == 4);
+static_assert(offsetof(dl_item_t, charges) == 0x04);
+static_assert(offsetof(dl_item_t, recharge) == 0x0C);
+static_assert(offsetof(dl_item_t, cooldownTime) == 0x10);
+static_assert(offsetof(dl_item_t, cooldown) == 0x14);
+static_assert(offsetof(dl_item_t, rarity) == 0x18);
+static_assert(offsetof(dl_item_t, mod_type) == 0x1C);
+static_assert(offsetof(dl_item_t, mod_value) == 0x26);
+
+// Original SDK heuristics. Prefer EItemDefinitionFlags for individual bits.
 using EItemFlag = uint32_t; // EIF_
 #define EIF(a,b) static constexpr EItemFlag EIF ## _ ## a = b
 
@@ -981,12 +1098,13 @@ enum class EIF_Type : int16_t
 	// CRYSTAL OF LIFE: type[0] subtype[0]
 	// FLAMING SKULL: type[0] subtype[0]
 	// DISPEL SPIRIT BARRIER: type[0] subtype[0]
-	// unnamed, etc, idk
-	UnkCrystal = 0,
+	// Steam special-use items
+	Special = 0,
+	UnkCrystal = Special,
 
 	Attack = 1,
 
-	// 2 does not present for some point
+	CyberArm = 2,
 
 	Arrow = 3,
 	Armor = 4,
@@ -999,10 +1117,14 @@ enum class EIF_Type : int16_t
 	Rune = 11, // is not used in DL Steam Edition
 	CelestialMagic = 12,
 
+	Food = 13,
 	Gold = 14,
 	Letter = 15,
+	Light = 16,
 
 	Accessory = 17,
+	Cargo = 18,
+	Power = 19,
 
 	Kit = 20, // lockpicks, repair kits
 	NetherMagic = 21,
@@ -1016,7 +1138,12 @@ static const std::string EIF_Type_Str(EIF_Type num)
 
 	switch (num)
 	{
-		PACKET_NUM_CASE(UnkCrystal);
+		PACKET_NUM_CASE(Special);
+		PACKET_NUM_CASE(CyberArm);
+		PACKET_NUM_CASE(Food);
+		PACKET_NUM_CASE(Light);
+		PACKET_NUM_CASE(Cargo);
+		PACKET_NUM_CASE(Power);
 		PACKET_NUM_CASE(Attack);
 		PACKET_NUM_CASE(Arrow);
 		PACKET_NUM_CASE(Armor);
@@ -1487,67 +1614,75 @@ static const std::string EIF_ClassAbility_Str(EIF_ClassAbility num)
 }
 
 // Item::Something ida
+struct dl_weapon_effect_t
+{
+	int16_t kind;	// EItemSpecialAttack
+	int16_t chance;
+	int16_t magnitude;
+};
+static_assert(sizeof(dl_weapon_effect_t) == 6);
+
+// Packed ItemRec (item.h). Static definitions do not hold live slot flags.
 struct dl_item_info_t
 {
 	char name[32];
-	EIF_Type curType;
+	EIF_Type curType;	// item type, distinct from the legacy type alias at +0x28
 	int16_t subType;
-	int16_t unk3;
-	int16_t unk4;
-	int16_t type;
-	char unkType[2];
-	int16_t model_num;
-	int16_t unk6;
-	int16_t unk7;
-	int16_t unk8;
-	int32_t unk9;
+	int16_t style;
+	int16_t variant;
+	union { int16_t icon; int16_t type; };
+	int16_t alternateIcon;
+	union { int16_t model; int16_t model_num; };
+	int16_t overlay;
+	float weight;
+	int32_t useAction;
 	int16_t spellId;
-	int16_t durability;
+	union { int16_t quantity; int16_t durability; };	// initial charges
 	int32_t price;
-	int32_t unk14;
-	int16_t unk15;
-	int16_t unk16;
+	int32_t textMsg;
+	int16_t identification;
+	int16_t preserveEmpty;
 	int16_t skillType;
-	uint32_t flags;
-	int32_t unk18;
-	int32_t unk19;
-	int32_t unk20;
-	int32_t unk21;
-	int32_t duration;
-	int16_t magicStrikeType;
-	int16_t magicChargeType;
-	int16_t unk24;
-	int32_t count;
-	int16_t unk27;
-	int16_t unk28;
-	int16_t iArmor;
-	int16_t unk30;
-	int16_t unk31;
-	int16_t unk32;
-	int16_t unk33;
-	int16_t unk34;
-	int16_t unk35;
-	int16_t unk36;
-	int32_t dmg1;
-	int32_t dmg2;
-	int32_t dmg3;
-	char pad1[6];
-	int16_t statusEffectType;
-	int unk999;
-	char pad2[14];
-	char pad3[6];
-	int16_t iStatFromItem1;
-	int16_t iStatFromItem2;
-	int16_t iParry;
-	int16_t iStatFromItem4;
-	int16_t iStrike;
-	int16_t iStatFromItem6;
-	char pad4[10];
-	char pad5[12];
+	uint32_t flags;	// EItemDefinitionFlags
+	uint32_t range[3];
+	int32_t useTime;
+	union { int32_t cooldown; int32_t duration; };
+	union { int16_t effect; int16_t magicStrikeType; };
+	union { int16_t projectileType; int16_t magicChargeType; };
+	int16_t weaponClass;
+	union { int32_t maxQuantity; int32_t count; };
+	int32_t rateDivisor;
+	union { int16_t armor; int16_t iArmor; };
+	int16_t minSkill;
+	int16_t minStrength;
+	int16_t unk076;
+	int16_t ammunition;
+	int16_t missileItem;
+	int16_t penetration;
+	int16_t unk07E;
+	dl_item_dice_t damage;
+	int32_t attackKind;
+	dl_weapon_effect_t effects[4];
+	int16_t handOffset;
+	int16_t level;
+	union { int16_t armorBonus; int16_t iStatFromItem1; };
+	union { int16_t hitBonus; int16_t iStatFromItem2; };
+	union { int16_t parryBonus; int16_t iParry; };
+	union { int16_t damageBonus; int16_t iStatFromItem4; };
+	union { int16_t speedBonus; int16_t iStrike; };
+	union { int16_t influenceBonus; int16_t iStatFromItem6; };
+	uint8_t resist[6];
+	float regen;
+	int32_t unk0C2;
+	float rate;
+	uint16_t pickupEvent;
+	uint16_t specialFlags;
 	dl_item_rarity_t rarity;
 	EIM_Type mod_type[5];
 	int16_t mod_value[5];
-	int16_t pad6[3];
+	int16_t manaCost;
+	int16_t criticalBonus;
+	int16_t powerBonus;
 
 	EIF_Type& GetType()
 	{
@@ -1601,4 +1736,24 @@ struct dl_item_info_t
 	}
 };
 static_assert(sizeof(dl_item_info_t) == 0xEC); // 236
+static_assert(offsetof(dl_item_info_t, curType) == 0x20);
+static_assert(offsetof(dl_item_info_t, icon) == 0x28);
+static_assert(offsetof(dl_item_info_t, weight) == 0x30);
+static_assert(offsetof(dl_item_info_t, quantity) == 0x3A);
+static_assert(offsetof(dl_item_info_t, flags) == 0x4A);
+static_assert(offsetof(dl_item_info_t, range) == 0x4E);
+static_assert(offsetof(dl_item_info_t, cooldown) == 0x5E);
+static_assert(offsetof(dl_item_info_t, maxQuantity) == 0x68);
+static_assert(offsetof(dl_item_info_t, armor) == 0x70);
+static_assert(offsetof(dl_item_info_t, damage) == 0x80);
+static_assert(offsetof(dl_item_info_t, effects) == 0x90);
+static_assert(offsetof(dl_item_info_t, armorBonus) == 0xAC);
+static_assert(offsetof(dl_item_info_t, resist) == 0xB8);
+static_assert(offsetof(dl_item_info_t, regen) == 0xBE);
+static_assert(offsetof(dl_item_info_t, pickupEvent) == 0xCA);
+static_assert(offsetof(dl_item_info_t, rarity) == 0xCE);
+static_assert(offsetof(dl_item_info_t, mod_type) == 0xD2);
+static_assert(offsetof(dl_item_info_t, mod_value) == 0xDC);
+static_assert(offsetof(dl_item_info_t, manaCost) == 0xE6);
+static_assert(offsetof(dl_item_info_t, powerBonus) == 0xEA);
 #pragma pack(pop)

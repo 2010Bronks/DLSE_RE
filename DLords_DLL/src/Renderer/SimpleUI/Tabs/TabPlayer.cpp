@@ -151,7 +151,7 @@ static void TabElements()
 		auto item = CItemHelper(pSlot);
 		auto pRar = item.GetRarity();
 
-		static const char* szRars[] = { "Default", "Trash", "Common", "Green", "Blue", "Violet" };
+		static const char* szRars[] = { "Default", "Trash", "Common", "Green", "Blue", "Violet", "Unrolled" };
 		static const char* szRar_Common[] = { "Default", "+1", "+2", "+3", "+4", "+5" , "+6" , "+7" , "+8" , "+9" , "+10" };
 		static const char* szRar_Green[] = { "Default", "mods(1)", "mods(2)", "mods(3)", "mods(4)", "mods(5)" , "Imbued" , "Empowered" , "Enchanted" , "Exceptional" };
 		static const char* szRar_Blue[] = { "Default", "mods(1)", "mods(2)", "Superior(1)", "Superior(2)", "Superior(3)" , "Brilliant" , "Radiant" , "Dazziling" , "Supreme" };
