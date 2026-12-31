@@ -34,10 +34,24 @@ static void LogInventory(const char* group, const dl_item_t (&slots)[N])
 	}
 }
 
+static void ActorDetails(const dl_entity_t& actor)
+{
+	ImGui::Text("Template %d   NPC %d   Flags 0x%08X", actor.monsterTemplateId, actor.npcId, actor.flags);
+	ImGui::Text("HP %d / %d   Mana %d / %d   Fatigue %d", actor.currentHP, actor.maxHP,
+		actor.currentMana, actor.maxMana, actor.fatigue);
+	ImGui::Text("Position %.2f, %.2f, %.2f", actor.pos.x, actor.pos.y, actor.pos.z);
+	ImGui::Text("Floor %.2f   Water %.2f   Height %.2f", actor.floor, actor.waterLevel, actor.height);
+	ImGui::Text("Target %d   In combat %d   Status %d", actor.target, actor.inCombat, actor.status);
+	ImGui::Text("Mode %d -> %d   Action %d -> %d", actor.mode, actor.nextMode, actor.action, actor.nextAction);
+	ImGui::Text("Attack %d   Parry %d   Armor %d   Shield %d",
+		actor.attackRating, actor.parryRating, actor.armorRating, actor.shieldRating);
+	ImGui::Text("Spell %d   Cast %d / %d ms   Cooldown %d / %d ms", actor.selectedSpell,
+		actor.castTimer, actor.castTime, actor.cooldownTimer, actor.cooldownTime);
+	ImGui::Text("XP reward %d   Loot entries %d", actor.xpReward, actor.lootCount);
+}
+
 static void TabElements()
 {
-	auto& style = ImGui::GetStyle();
-	
 	SimpleUI::Checkbox("Game logs", &GameDebug::bLog);
 
 	if (SimpleUI::Checkbox("Game dbg", &s_bGameDebug))
@@ -152,9 +166,15 @@ static void TabElements()
 
 	if (auto pEnt = GetEntityByIndex(entId))
 	{
+		if (!pEnt->active)
+			return;
+
+		if (ImGui::CollapsingHeader("Actor details"))
+			ActorDetails(*pEnt);
+
 		if (auto pMon = pEnt->pMonster)
 		{
-			ImGui::Text(pMon->name);
+			ImGui::Text("%.22s", pMon->name);
 			if (ImGui::Button("Log Inv"))
 			{
 				LOG("[{}] Inventory", RecordName(pMon->name));

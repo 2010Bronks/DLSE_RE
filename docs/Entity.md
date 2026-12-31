@@ -19,6 +19,7 @@ The monster definition, actor slot and scene object have different IDs.
 Use `GetEntityByIndex` with a slot index below `GetEntityCount()`. The
 count includes up to eight player slots and can include inactive entries.
 Check `active` before using the slot. A player can have a null `pMonster`.
+The Info tab displays actor values under **Actor details** for a selected EntID.
 
 ## Field corrections
 
